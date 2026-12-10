@@ -26,7 +26,9 @@ and after any change to `src/components`, `src/hooks` or `src/App.tsx`.
 | Run report | `src/fml/report.test.ts` | shape, failure classification, value redaction, truncation, `.fml.env` parsing |
 | Spec drift | `src/fml/drift.test.ts` | path/method matching, base prefixes incl. `{var}` bases, status coverage, multi-host skip, multi-doc, junk spec |
 | Roadmap layout | `src/lib/radialLayout.test.ts` | centre root, one grid step per edge (octilinear), outward growth, deepest-prerequisite parent, no shared cells (incl. the example), cycles, area grouping |
-| RML | `src/rml/rml.test.ts` | RML vocabulary on FML's parser, status/ready/locked, checks incl. cycles, `examples/roadmap.rml` |
+| Map type | `src/fml/mapType.test.ts` | `@meta type:` read before parsing (default flowmap, comments, case, later `@doc`s ignored), the parser's warning on an unknown value, `withMapType` write-back (existing `@meta`, none, replace, CRLF, idempotent) |
+| RML | `src/rml/rml.test.ts` | RML vocabulary on FML's parser, status/ready/locked, checks incl. cycles, `examples/roadmap.fml`, `parseMap` picking the vocabulary from the tag |
+| Workspace | `src/types/workspace.test.ts` | file keys, opening a legacy `.rml` by name (tagged, extension dropped), migrating a saved workspace incl. a name clash with a flow |
 | Write-back | `src/lib/fmlEdit.test.ts` | targeted surgery keeps comments/formatting, incl. flow lines with a trailing `# comment`; `@vars` add/change/remove/rename |
 | Structural edits | `src/lib/fmlStructure.test.ts` | add/delete/rename node, add/delete edge, doc-local, no-ops; deletes and renames every node in every example |
 | Data wires | `src/lib/dataWires.test.ts` | ports, one port per name, wires, sources, variable nodes + their wires, ports always visible, drop options |

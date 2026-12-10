@@ -1,7 +1,7 @@
 // Usage: node src/rml/rml.test.ts
 import { readFileSync } from "node:fs";
 import { parse } from "../fml/index.ts";
-import { checkRoadmap, displayStates, progress, refsOf, RML_VOCABULARY, statusOf } from "./rml.ts";
+import { checkRoadmap, displayStates, parseMap, progress, refsOf, RML_VOCABULARY, statusOf } from "./rml.ts";
 
 let passed = 0;
 let failed = 0;
@@ -94,11 +94,21 @@ const rml = (src: string) => parse(src, { strict: true, vocabulary: RML_VOCABULA
 
 // 5. the shipped example ------------------------------------------------------
 {
-  const res = rml(readFileSync("examples/roadmap.rml", "utf8"));
-  eq("examples/roadmap.rml parses clean under strict", [res.errors, res.warnings], [[], []]);
+  const res = parseMap(readFileSync("examples/roadmap.fml", "utf8"), { strict: true });
+  eq("examples/roadmap.fml parses clean under strict", [res.errors, res.warnings], [[], []]);
   eq("and passes the roadmap checks", checkRoadmap(res.doc), []);
   const shown = displayStates(res.doc);
   eq("its frontier is what's actually next", [...shown].filter(([, s]) => s === "ready").map(([id]) => id).sort(), ["liveSync", "stagingGate", "uiSteps"]);
+}
+
+// 6. the file says which vocabulary it wants ------------------------------------
+{
+  const road = parseMap(`@meta\n  type: roadmap\n@nodes\n  a = feature\n  b = milestone\n@flow\n  a -> b\n`, { strict: true });
+  eq("type: roadmap is parsed with RML's vocabulary", [road.errors, road.warnings], [[], []]);
+  const flow = parseMap(`@nodes\n  a = page\n`, { strict: true });
+  eq("anything else with FML's own", flow.errors, []);
+  const untagged = parseMap(`@nodes\n  a = feature\n`, { strict: true });
+  ok("a roadmap without the tag is read as a flow, and says so", untagged.errors.length + untagged.warnings.length > 0);
 }
 
 console.log(`\n${passed} passed, ${failed} failed`);

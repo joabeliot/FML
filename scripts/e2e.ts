@@ -395,12 +395,14 @@ try {
     await page.locator(node("parser")).waitFor();
     ok("the example roadmap draws", (await page.locator(".react-flow__node").count()) === 20);
     ok("the frontier is tagged NEXT", (await page.getByText("next", { exact: true }).count()) === 3);
-    const rml = () => fileText(page, "roadmap.rml");
+    ok("it's a .fml file that says it's a roadmap", /^@meta\n  type: roadmap/m.test(await fileText(page, "roadmap")));
+    ok("…shown under its .fml name", await page.getByText("roadmap.fml", { exact: true }).isVisible());
+    const rml = () => fileText(page, "roadmap");
 
     await page.locator(node("stagingGate")).click();
     await page.getByLabel("status").selectOption("active");
     await settle(page);
-    ok("changing a status writes it into the .rml", /@node stagingGate \{[^}]*status: active/.test(await rml()));
+    ok("changing a status writes it into the file", /@node stagingGate \{[^}]*status: active/.test(await rml()));
 
     // + Feature with a tile selected adds what that tile unlocks.
     await page.locator(node("rml")).click();
@@ -447,6 +449,7 @@ try {
       await page.getByRole("button", { name: /^roadmap/i }).click();
       await page.locator(node("parser")).waitFor();
     }
+    ok("the roadmap isn't listed among the flows", (await page.getByRole("button", { name: /^roadmap$/ }).count()) === 0);
     ok("switching views back and forth is clean (no stray node types)", problems.length === 0, problems.join(" | "));
   });
 
@@ -458,7 +461,22 @@ try {
     await page.locator(node("start")).click();
     await button(page, "+ Feature").click();
     await page.locator(node("feature1")).waitFor();
-    ok("a new roadmap starts with one milestone and grows from it", (await fileText(page, "roadmap.rml")).includes("start -> feature1"));
+    const text = await fileText(page, "roadmap");
+    ok("a new roadmap starts with one milestone and grows from it", text.includes("start -> feature1"));
+    ok("…and is tagged type: roadmap", /^@meta\n  type: roadmap/m.test(text), text);
+    ok("no console errors", problems.length === 0, problems.join(" | "));
+  });
+
+  await scenario("a workspace saved with .rml roadmaps still opens", async () => {
+    const old = "# my plan\n@nodes\n  start = milestone\n  ship = feature\n@node start {\n  status: done\n}\n@flow\n  start -> ship\n";
+    const { page, problems } = await open({ t: EDIT_FLOW, "life.rml": old }, "t");
+    await page.getByRole("button", { name: /^roadmap/i }).click();
+    await page.locator(node("ship")).waitFor();
+    ok("the old roadmap draws", (await page.locator(".react-flow__node").count()) === 2);
+    const text = await fileText(page, "life");
+    ok("it's stored without .rml and tagged", /^@meta\n  type: roadmap/m.test(text) && text.includes("start -> ship"), text);
+    ok("the .rml key is gone", (await fileText(page, "life.rml")) === "");
+    ok("its own comment survives", text.startsWith("# my plan\n"));
     ok("no console errors", problems.length === 0, problems.join(" | "));
   });
 

@@ -65,6 +65,11 @@ LoginScreen = page   # also a comment (after whitespace)
   `https://api.example.com/auth/login`. A node that carries a full `url:`
   instead ignores `base` entirely. A single node can also override it with
   its own `base:` key — see "Multiple hosts in one file" below.
+- **`type:`** says what kind of map the file is: `flowmap` (the default, so
+  you never have to write it) or `roadmap`. A roadmap has its own node types
+  and its own view — see "Roadmaps" below. Only the file's own `@meta`
+  decides this, not a later `@doc`'s. Any other value is a warning and the
+  file reads as a flowmap.
 - Any other key is allowed and carried through untouched; nothing else is
   interpreted today.
 - With multiple `@doc`s, each doc has its own `@meta`.
@@ -906,12 +911,16 @@ per journey, assembled at the top of the entry file:
 
 ---
 
-## RML — roadmaps
+## Roadmaps — `type: roadmap`
 
-`.rml` files map a *project* instead of a flow. They use the same grammar as
-FML, with different node types and a different meaning for arrows:
+A roadmap maps a *project* instead of a flow. It's a `.fml` file like any
+other; **`type: roadmap` in its `@meta` is what makes it one**. Same grammar,
+with different node types and a different meaning for arrows:
 
 ```
+@meta
+  type: roadmap
+
 @nodes
   auth     = feature
   billing  = feature
@@ -940,9 +949,19 @@ FML, with different node types and a different meaning for arrows:
 
 | `icon` | the tile's icon: `flag`, `star`, `bolt`, `gear`, `shield`, `key`, `link`, `eye`, `chart`, `map`, `book`, `bug`, `rocket`, `cube`, `code`, `play`, `check`, `layers`, `hammer`, `flask` (or an emoji); left out, one is picked for you |
 
-Switch to **Roadmap** at the top of the canvas, then open a `.rml` file,
-start a **New roadmap**, or load the example (`examples/roadmap.rml`, which
-is F*ML's own roadmap).
+Switch to **Roadmap** at the top of the canvas, then open a roadmap file,
+start a **New roadmap**, or load the example (`examples/roadmap.fml`, which
+is F*ML's own roadmap). Roadmaps and flows share one workspace; the tag
+decides which view a file shows up in.
+
+Without the tag the file is read as a flow, and `feature` / `milestone` are
+flagged as unknown node types — that's the sign the `type:` line is missing.
+`npm run demo -- plan.fml` reads a roadmap too (progress and the roadmap
+checks); `run-flow` and `drift` refuse one, since there's nothing to send.
+
+**Older `.rml` files** still open: on the way in they're tagged
+`type: roadmap` and stored as `.fml`, and a workspace saved with `.rml`
+roadmaps is converted the first time it loads. Nothing writes `.rml` any more.
 
 It's drawn as a game skill tree. Roots sit at the centre and each branch
 grows outward, one grid step at a time, so lines run straight or at 45°.
@@ -956,7 +975,7 @@ diamonds are milestones. Each `area` gets its own colour.
 - Everything else is **locked** and dim.
 - Lines turn gold once their prerequisite is done.
 
-**Editing** (everything is written straight into the `.rml`; ⌘Z undoes):
+**Editing** (everything is written straight into the file; ⌘Z undoes):
 
 - **+ Feature / + Milestone** in the bottom bar adds a tile. With a tile
   selected, the new one is what that tile unlocks.
@@ -970,7 +989,7 @@ diamonds are milestones. Each `area` gets its own colour.
 - **Delete** with the panel's button or ⌫ / Delete removes the tile and its
   links.
 
-The footer flags a status outside the three, a key RML doesn't know, and
+The footer flags a status outside the three, a key roadmaps don't know, and
 dependency cycles.
 
 ## Modelling an app

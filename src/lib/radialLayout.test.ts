@@ -74,9 +74,9 @@ const cheb = (a: { gx: number; gy: number }, b: { gx: number; gy: number }) => M
   const { parse } = await import("../fml/index.ts");
   const { RML_VOCABULARY } = await import("../rml/rml.ts");
   const fs = await import("node:fs");
-  const doc = parse(fs.readFileSync("examples/roadmap.rml", "utf8"), { strict: true, vocabulary: RML_VOCABULARY }).doc;
+  const doc = parse(fs.readFileSync("examples/roadmap.fml", "utf8"), { strict: true, vocabulary: RML_VOCABULARY }).doc;
   const pos = radialLayout({ ids: doc.nodes.map((n) => n.id), edges: doc.edges });
-  ok("examples/roadmap.rml lays out with no overlaps", new Set(cells(pos)).size === doc.nodes.length);
+  ok("examples/roadmap.fml lays out with no overlaps", new Set(cells(pos)).size === doc.nodes.length);
 }
 
 // A cycle (an RML error) doesn't hang the layout.

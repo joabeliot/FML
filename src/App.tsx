@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type DragEvent } from "react";
 import { ReactFlowProvider, type Edge } from "@xyflow/react";
-import type { FmlDoc, FmlEdge } from "./fml/index.ts";
+import { mapTypeOf, type FmlDoc, type FmlEdge } from "./fml/index.ts";
 import { FlowCanvas, fitPadding } from "./components/FlowCanvas.tsx";
 import { Sidebar } from "./components/Sidebar.tsx";
 import { Toolbar } from "./components/Toolbar.tsx";
@@ -41,10 +41,10 @@ import {
 import { VarPanel } from "./components/VarPanel.tsx";
 import { DataWirePicker } from "./components/DataWirePicker.tsx";
 import { RoadmapView } from "./components/RoadmapView.tsx";
-import ROADMAP_EXAMPLE from "../examples/roadmap.rml?raw";
+import ROADMAP_EXAMPLE from "../examples/roadmap.fml?raw";
 import { nodeSize } from "./lib/layout.ts";
 import type { FmlFlowNode } from "./types/chart.ts";
-import { fileKey, type Workspace } from "./types/workspace.ts";
+import { fileKey, freeKey, importFile, migrateWorkspace, type Workspace } from "./types/workspace.ts";
 
 const WS_KEY = "protoarque_fml_ws";
 
@@ -60,7 +60,14 @@ const sampleWorkspace = (): Workspace => ({ files: { sample: SAMPLE_FML }, entry
 function initialWorkspace(): Workspace {
   try {
     const stored = localStorage.getItem(WS_KEY);
-    if (stored) return JSON.parse(stored) as Workspace;
+    if (stored) {
+      const saved = JSON.parse(stored) as Workspace;
+      const ws = migrateWorkspace(saved);
+      // useLocalStorage reads the stored value itself, so a migrated
+      // workspace has to be written back before it does.
+      if (ws !== saved) localStorage.setItem(WS_KEY, JSON.stringify(ws));
+      return ws;
+    }
     const legacy = localStorage.getItem("protoarque_fml_source");
     if (legacy) return { files: { main: JSON.parse(legacy) as string }, entry: "main" };
   } catch {
@@ -70,16 +77,18 @@ function initialWorkspace(): Workspace {
 }
 
 /**
- * `.rml` roadmaps share the workspace with flows, stored under their full
- * name (`roadmap.rml`) — `fileKey` only strips `.fml`, so the two can't
- * collide, and persistence, undo and the source panel work for both.
+ * Roadmaps share the workspace with flows. Both are `.fml`; a roadmap is the
+ * one whose @meta says `type: roadmap`, so it's the text that decides, not
+ * the name — and persistence, undo and the source panel work for both.
  */
-const isRoadmapKey = (key: string): boolean => /\.rml$/i.test(key);
+const isRoadmap = (files: Record<string, string>, key: string): boolean => mapTypeOf(files[key] ?? "") === "roadmap";
+
+const NEW_ROADMAP = "# A roadmap: A -> B means B depends on A.\n@meta\n  type: roadmap\n\n@nodes\n  start = milestone\n";
 
 /** After files are added or removed, choose which flow file to parse from. */
 function pickEntry(files: Record<string, string>, current: string): string {
-  const flows = Object.keys(files).filter((k) => !isRoadmapKey(k));
-  if (files[current] && !isRoadmapKey(current)) return current;
+  const flows = Object.keys(files).filter((k) => !isRoadmap(files, k));
+  if (files[current] && !isRoadmap(files, current)) return current;
   const withFof = flows.find((k) => /^@fof\b/m.test(files[k] ?? ""));
   return withFof ?? (files.app ? "app" : files.main ? "main" : flows[0] ?? "main");
 }
@@ -381,7 +390,7 @@ export function App() {
       setWs((prev) => {
         const files = { ...prev.files };
         delete files[name];
-        if (!Object.keys(files).some((k) => !isRoadmapKey(k))) {
+        if (!Object.keys(files).some((k) => !isRoadmap(files, k))) {
           // No flow left to show — bring the sample back, keep any roadmaps.
           const sample = sampleWorkspace();
           return { files: { ...files, ...sample.files }, entry: sample.entry };
@@ -619,7 +628,10 @@ export function App() {
       const picked = Array.from(e.dataTransfer.files ?? []).filter((f) => /\.(fml|rml)$/i.test(f.name));
       if (picked.length === 0) return;
       const added: Record<string, string> = {};
-      for (const f of picked) added[fileKey(f.name)] = await f.text();
+      for (const f of picked) {
+        const file = importFile(f.name, await f.text());
+        added[file.key] = file.text;
+      }
       addFiles(added);
     },
     [addFiles],
@@ -653,10 +665,10 @@ export function App() {
     return () => window.removeEventListener("keydown", onKey);
   }, [setSidebarOpen, deleteSelected, undo, run.status, view]);
 
-  const fileNames = useMemo(() => Object.keys(ws.files).filter((k) => !isRoadmapKey(k)), [ws.files]);
+  const fileNames = useMemo(() => Object.keys(ws.files).filter((k) => !isRoadmap(ws.files, k)), [ws.files]);
 
   // -- roadmap view (FML-21) ----------------------------------------------
-  const roadmapFiles = useMemo(() => Object.keys(ws.files).filter(isRoadmapKey), [ws.files]);
+  const roadmapFiles = useMemo(() => Object.keys(ws.files).filter((k) => isRoadmap(ws.files, k)), [ws.files]);
   const [roadmapPick, setRoadmapPick] = useLocalStorage<string | null>("protoarque_fml_roadmap", null);
   const activeRoadmap = roadmapPick && roadmapFiles.includes(roadmapPick) ? roadmapPick : (roadmapFiles[0] ?? null);
   const openFlowFile = useCallback(
@@ -721,13 +733,14 @@ export function App() {
               flowFiles={fileNames}
               onOpenFlow={openFlowFile}
               onLoadExample={() => {
-                addFiles({ "roadmap.rml": ROADMAP_EXAMPLE });
-                setRoadmapPick("roadmap.rml");
+                // Never over a flow that happens to be called "roadmap".
+                const key = ws.files.roadmap !== undefined && !isRoadmap(ws.files, "roadmap") ? freeKey(ws.files, "roadmap") : "roadmap";
+                addFiles({ [key]: ROADMAP_EXAMPLE });
+                setRoadmapPick(key);
               }}
               onNew={() => {
-                let key = "roadmap.rml";
-                for (let n = 2; ws.files[key] !== undefined; n++) key = `roadmap${n}.rml`;
-                addFiles({ [key]: "# A roadmap: A -> B means B depends on A.\n@nodes\n  start = milestone\n" });
+                const key = freeKey(ws.files, "roadmap");
+                addFiles({ [key]: NEW_ROADMAP });
                 setRoadmapPick(key);
               }}
               onRemove={removeFile}
@@ -782,7 +795,7 @@ export function App() {
             onToggleSource={() => setSourceOpen((v) => !v)}
             onAddFiles={addFiles}
             mode={view}
-            saveName={view === "roadmap" ? (activeRoadmap ?? "roadmap.rml") : `${ws.entry}.fml`}
+            saveName={`${view === "roadmap" ? (activeRoadmap ?? "roadmap") : ws.entry}.fml`}
             saveSource={view === "roadmap" ? (activeRoadmap ? (ws.files[activeRoadmap] ?? "") : "") : (ws.files[ws.entry] ?? "")}
             sidebarOpen={sidebarOpen || view === "roadmap"}
             onToggleSidebar={() => setSidebarOpen(true)}

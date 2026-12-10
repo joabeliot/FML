@@ -33,7 +33,7 @@ import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { createInterface } from "node:readline";
 import { Writable } from "node:stream";
 import { dirname, resolve as resolvePath } from "node:path";
-import { parse, type FmlDoc } from "../src/fml/index.ts";
+import { mapTypeOf, parse, type FmlDoc } from "../src/fml/index.ts";
 import { buildReport, collectSecrets, makeRedactor, type Redactor } from "../src/fml/report.ts";
 import { parseSecretsFile } from "../src/fml/secrets.ts";
 import {
@@ -113,7 +113,12 @@ const resolve = (path: string, from: string | undefined): string | undefined => 
   }
 };
 
-const res = parse(readFileSync(file, "utf8"), { resolve });
+const source = readFileSync(file, "utf8");
+if (mapTypeOf(source) === "roadmap") {
+  console.error(`${file} is a roadmap (@meta type: roadmap) — there is nothing to run. Try: npm run demo -- ${file}`);
+  process.exit(1);
+}
+const res = parse(source, { resolve });
 if (res.errors.length > 0) {
   console.error(`${file} has errors:`);
   for (const e of res.errors) console.error(`  line ${e.line}: ${e.message}`);

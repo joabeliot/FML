@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type ChangeEvent } from "react";
 import { NODE_TYPES, type FmlIssue } from "../fml/index.ts";
 import { kindColor } from "../lib/nodeStyle.ts";
 import { Glyph } from "./Glyph.tsx";
-import { fileKey } from "../types/workspace.ts";
+import { importFile } from "../types/workspace.ts";
 
 interface Props {
   sourceOpen: boolean;
@@ -86,7 +86,10 @@ export function Toolbar(props: Props) {
     const picked = Array.from(e.target.files ?? []);
     if (picked.length === 0) return;
     const added: Record<string, string> = {};
-    for (const f of picked) added[fileKey(f.name)] = await f.text();
+    for (const f of picked) {
+      const file = importFile(f.name, await f.text());
+      added[file.key] = file.text;
+    }
     props.onAddFiles(added);
     e.target.value = "";
   }

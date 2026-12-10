@@ -1,18 +1,30 @@
 # Context — F*ML
 
-**Focus:** FML — `.fml` Flowchart Markup Language: parser (`src/fml/`) + web viewer (React Flow + dagre) — and now RML (`.rml` roadmaps, `src/rml/`) on the same grammar
+**Focus:** FML — `.fml` Flowchart Markup Language: parser (`src/fml/`) + web viewer (React Flow + dagre). One extension, two kinds of map: a flowmap (default) or a roadmap (`type: roadmap` in `@meta`, vocabulary in `src/rml/`)
 **Phase:** R&D → the north star is real. Flows execute and check correctness (`assert.*`, bytes, ETag), drive a real browser (`ui` nodes, FML-19), **stop to ask a person mid-run** (`ask.<name>` / `pause`, FML-26), emit a JSON report with redaction, load secrets from `.fml.env`, and can be checked against an OpenAPI spec (`npm run drift`). The dashboard edits structure, keeps data ports always visible, has variable nodes (FML-27), and has an editable skill-tree Roadmap view for `.rml` (FML-28). Three test layers guard all of it: `npm test` (13 suites), `npm run test:e2e` (Playwright, 66 checks), `npm run test:all`. Live at https://protoarch.web.app / https://fml.arque.app (not redeployed since the first merges)
-**Open:** PR #1 (`feature/rml`) is ready, but its merge was blocked by the session's permission system, so a human has to merge it, then deploy. The stack after it, pushed, merges in this order: `feature/design-live-sync-ui-steps` → `feature/ui-steps` (FML-19) → `feature/data-vars` (FML-27) → `feature/roadmap-editor` (FML-28 + a port-drop fix) → `feature/pause-input` (FML-26). Other open items:
+**Open:** `feature/map-type` (2026-12-10) is pushed for Joab's review: `.rml` is gone, a roadmap is a `.fml` tagged `type: roadmap`; not merged, not deployed. The earlier stack (RML, ui steps, data vars, roadmap editor, pause/input) is merged to `main` (`b3c1d96`); the live site predates the last merges (no ask/pause there). `lore/backlog-real-app` holds tickets FML-29..40, unmerged. Other open items:
 - FML-24 (live sync v1) awaits sign-off.
 - FML-16 is blocked on Flock access.
 - The lore CLI fix (joabeliot/lore `fix/shorthand-attach`) is local only.
 - Also open: decrypt-then-hash, routing on a captured value, `#` in values, and `INDEX.md`/`GUARDRAILS.md`/`architecture/*.md` still describing protoarque.
 
-**Next:** merge PR #1, deploy, then review and merge the stack in order. Joab may want UX tweaks to the roadmap look, the variable nodes or the ask dialog. Sign off FML-24 and push the lore fix. Every change runs `npm run test:all` before it ships.
+**Next:** Joab reviews `feature/map-type`, then merge and deploy. After that, from the 2026-12-10 product talk: (1) "Open folder" so a map is a real file on disk shared with agents and git, (2) live roadmap status from linked flows and lore tickets, (3) daily-use layer (one-click done, next-up list, dates), (4) a life vocabulary beside feature/milestone. Product order for FML itself: npm CLI, run viewer on the canvas, MCP server. Every change runs `npm run test:all` before it ships.
 
 ---
 
 ## Log
+
+### 2026-12-10 — Joab / Claude — one extension: `type: roadmap` replaces `.rml`
+- Joab: "ignore the .rml, we'll just make it .fml with a type tag inside it, flowmap or roadmap."
+- Branch `feature/map-type` off `main`. `@meta type: flowmap | roadmap` (flowmap when absent), read before parsing by `src/fml/mapType.ts`; `parseMap` picks the vocabulary; the workspace tells roadmaps from flows by text, not by name.
+- Saved work is kept: `.rml` keys in a stored workspace are migrated on load, and a `.rml` file opened or dropped is tagged on the way in.
+- `examples/roadmap.rml` → `examples/roadmap.fml`. `demo` reads a roadmap; `run-flow` and `drift` refuse one.
+- Also fixed in passing: the Source panel showed a roadmap as `roadmap.rml.fml`.
+- Green: 15 unit suites, build, e2e 75/75 (was 66; +9 for the tag, the flows list and the `.rml` migration).
+- No lore ticket filed: `main` doesn't have FML-29..40 yet (they sit on `lore/backlog-real-app`), so a new id here would collide. File it once that branch merges.
+- Design notes in `lore/features/rml.md` → "Map type: one extension".
+
+Loaded: CLAUDE.md, lore/CONTEXT.md, lore/features/rml.md, lore/testing/registry.md
 
 ### 2026-10-17 (cont.) — Joab / Claude — FML-27 variable nodes, FML-28 skill-tree roadmap, FML-26 ask/pause
 - **FML-27** (`feature/data-vars`):

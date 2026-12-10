@@ -5,6 +5,36 @@ FML maps an API flow. RML maps a project: features and milestones, where
 DAG. RML is the third piece alongside lore and FML: a roadmap node points at
 the `.fml` that proves it and the lore tickets driving it.
 
+## Map type: one extension (2026-12-10)
+
+Joab: drop `.rml`; a roadmap is a `.fml` with a type tag inside it, flowmap
+or roadmap.
+
+- **The tag** is `type: roadmap` in the file's `@meta`. `type: flowmap` is the
+  default and never has to be written. Only the file's own `@meta` counts,
+  not a later `@doc`'s. An unknown value is a parser warning and reads as a
+  flowmap.
+- **Read before parsing** (`src/fml/mapType.ts`, zero-dep): the type picks
+  the vocabulary, so `mapTypeOf(text)` is a cheap scan with the lexer's
+  comment rule. `parseMap` in `src/rml/rml.ts` is the entry point for code
+  that takes a file without knowing its kind (the CLIs).
+- **The workspace tells them apart by text, not by name.** Roadmaps are
+  keyed like flows (`roadmap`, not `roadmap.rml`). `isRoadmap(files, key)`
+  replaces `isRoadmapKey`. Removing the tag in the Source panel turns a
+  roadmap back into a flow.
+- **Nothing saved is lost.** A workspace saved with `.rml` keys is migrated on
+  load (`migrateWorkspace`: re-keyed, tagged, never on top of a flow of the
+  same name) and written back before `useLocalStorage` reads it. A `.rml`
+  file opened or dropped is tagged on the way in (`importFile`). The file
+  picker still accepts `.rml`; nothing writes it.
+- **CLIs**: `demo` reads a roadmap (progress + `checkRoadmap`); `run-flow` and
+  `drift` refuse one with the reason.
+- Not done: a roadmap and a flow in one file (per-`@doc` type); a flow whose
+  tag is edited to `roadmap` while it is the entry file stays the entry until
+  a file is added or removed.
+
+Where the sections below say `.rml`, read "a `.fml` tagged `type: roadmap`".
+
 ## Decisions
 
 - **Same grammar, different vocabulary.** `.rml` is parsed by

@@ -43,11 +43,12 @@ into the source file.
 | `src/lib/fmlStructure.ts` | Structural edits — add/delete/rename a node, add/delete an edge — as surgical text splices, same rule as `fmlEdit.ts`. See `lore/features/structural-editing.md`. |
 | `src/lib/dataWires.ts` | Data wires (FML-20): capture → `{name}` ports and wires read from a doc, plus where a dropped wire can go. Read-only over the language — see `lore/features/node-sockets.md`. |
 | `src/lib/fmlEdit.ts` | Write-back: targeted text surgery into one `@doc`'s span. Never re-serialises the whole file — comments and formatting must survive. |
-| `src/rml/` | RML — the roadmap language (FML-21). FML's grammar parsed with `RML_VOCABULARY`; status/display/checks. Zero dependencies, same rule as `src/fml/`. See `lore/features/rml.md`. |
+| `src/fml/mapType.ts` | What kind of map a file is: `type: flowmap | roadmap` in its `@meta` (flowmap when absent). Read before parsing, because it picks the vocabulary; `withMapType` writes it. |
+| `src/rml/` | Roadmaps (FML-21): a `.fml` whose `@meta` says `type: roadmap`, parsed with `RML_VOCABULARY`; status/display/checks, and `parseMap` (parse any file as the kind it says it is). Zero dependencies, same rule as `src/fml/`. See `lore/features/rml.md`. |
 | `src/lib/` | layout (dagre), toReactFlow, node styling |
 | `src/hooks/useForceLayout.ts` | Repulsion physics layered on dagre's rank layout (nodes never overlap, react live while dragging). Dagre still owns structure — rank, back-edge routing, badge order; this only refines pixel position in `FlowCanvas`. |
 | `src/components/` | canvas, sidebar, toolbar, property panel, source editor |
-| `examples/` | Reference `.fml` files. **All must parse clean under strict mode and lint clean** (`node scripts/demo.ts <file>`). `roadmap.rml` must parse clean under strict with `RML_VOCABULARY` and pass `checkRoadmap` (asserted in `rml.test.ts`). |
+| `examples/` | Reference `.fml` files. **All must parse clean under strict mode and lint clean** (`node scripts/demo.ts <file>`). `roadmap.fml` is the one roadmap (`type: roadmap`): it must parse clean under strict through `parseMap` and pass `checkRoadmap` (asserted in `rml.test.ts`). |
 
 ## Working rules
 
@@ -55,8 +56,8 @@ into the source file.
   change that touches the dashboard (components, hooks, canvas, App), or a
   release, run **`npm run test:all`**, which adds the end-to-end suite. Three
   layers, all no-internet (see `lore/testing/registry.md`):
-  - `npm test`: 13 fast suites: the unit suites under `src/` (parser, stats,
-    variables, run, lint, report, drift, rml, fmlEdit, fmlStructure,
+  - `npm test`: 15 fast suites: the unit suites under `src/` (parser, stats,
+    variables, run, lint, report, drift, mapType, rml, workspace, fmlEdit, fmlStructure,
     dataWires, radialLayout) plus `scripts/cli.test.ts`, which runs the real CLIs
     (`run`, `drift`, `demo`) against a local fixture API.
   - `npm run test:e2e`: `scripts/e2e.ts` starts its own Vite server and
