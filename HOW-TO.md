@@ -1120,6 +1120,179 @@ dependency cycles.
 
 ---
 
+## FML for agents
+
+`fml` is one command that works from any repo. It runs flows, and it keeps a **code graph**
+of the repo: which function calls which, which URL reaches which view, which tests and which
+flows cover what. Ask it before you read files; it is faster and cheaper than grepping.
+
+Install (Node 22.18+, no build step): `npm install -g github:joabeliot/FML`.
+Every command takes `--json`. Exit codes: `0` ok, `1` a check failed, `2` wrong usage.
+
+### The six commands, and when
+
+| When | Command | What you get |
+|---|---|---|
+| Starting a session | `fml status` | Flows found, lint errors, last run of each flow, whether the graph is fresh, routes with no flow. Fast; never builds anything. |
+| Before reading code to change it | `fml graph context <file>…` | The least you need to read: the file, then only the line ranges of its callers and callees, plus the tests and flows to run. With a token estimate. |
+| Before changing a function, model or route | `fml graph impact <target>…` | Everything that depends on it, nearest first: symbols, routes, flows (with the step), tests. |
+| Before committing or reviewing | `fml graph changed [--base main]` | The diff turned into changed symbols, their impact, and the flows to run. |
+| To verify the change | `fml run --affected [--base main]` | Runs only the flows that diff touches. Exit 1 if any fails, and names the step. |
+| Looking for what is not covered | `fml graph gaps` | Routes no flow exercises (and whether unit tests reach them). |
+
+To find a name you only half remember: `fml graph search <text>`.
+
+A **target** is a file (`shop/models.py`), a symbol (`Order`, `OrderViewSet.quote`,
+`shop/models.py:Order`) or a route (`/api/shop/orders/42/`).
+
+### What it looks like
+
+```
+$ fml graph context shop/pricing.py
+read these (126 tokens; 89.4% less than reading the repo (126 vs 1192 tokens, estimated at 4 bytes per token))
+
+shop/pricing.py  ~63 tok  — the file being changed
+shop/views.py  ~63 tok  — calls PriceEngine
+       26-30    OrderViewSet.quote  (calls PriceEngine)
+
+tests: shop/tests/test_pricing.py
+flows: fml/flows/checkout.fml
+```
+
+```
+$ fml graph impact apply_discount
+2 dependent symbol(s) in 1 other file(s) (2 exact/likely, 0 name-only); 1 route(s); 1 flow(s); 1 test(s)
+
+dependents (2)
+  1.00  exact     PriceEngine.quote  shop/pricing.py:9   ← calls
+  0.53  likely    OrderViewSet.quote  shop/views.py:26   ← calls › calls
+
+routes (1)
+  0.39  likely    /api/shop/orders/{pk}/quote/  shop/urls.py:8  [server]   ← routes › calls › calls
+
+flows that exercise this (1)
+  0.29  likely    fml/flows/checkout.fml  steps: quote POST
+
+tests (1)
+  1.00  exact     PricingTests.test_discount  shop/tests/test_pricing.py:7  [test]   ← tests apply_discount
+```
+
+### Confidence: how much to trust an edge
+
+Every call and use edge carries one of three words. The graph is built by reading syntax,
+not by running a type checker, so it says how it knows.
+
+| Word | It means | Treat it as |
+|---|---|---|
+| `exact` | Followed an import, a `self.`/`this.` call, or a name defined in the same file. | A fact. |
+| `likely` | The receiver's type was inferred (an annotation, `x = Foo()`, a typed field, `Model.objects.get`), or the method is inherited. | True nearly always; glance at it. |
+| `name-only` | Only the method name matched, on a receiver of unknown type. | A lead to check, not a fact. |
+
+The score beside it (1.00, 0.53…) falls with each hop and with weaker edges, so the list is
+sorted by how directly something depends on your target. `context` leaves `name-only` links
+out unless you pass `--all`. Common method names (`get`, `save`, `post`…) are never
+linked by name alone.
+
+### Where things live
+
+| Path | What | Commit it? |
+|---|---|---|
+| `fml/flows/**/*.fml` | The project's flows (the default; `fml new` writes here). | yes |
+| `lore/fml/**/*.fml` | Also always searched: flows kept beside the project's lore. | yes |
+| `fml/fml.json` | Optional settings: `{ "flows": ["tests/flows"], "graph": { "exclude": ["legacy/"] } }` | yes |
+| `fml/graph/MAP.md` | A readable map: routes → handlers → flows, routes with no flow, screens, hubs. Changes only when the surface does. | yes |
+| `fml/graph/graph.json`, `facts.json` | The index. Rebuilt from source on any machine (seconds). | no (git-ignored by a `.gitignore` the build writes) |
+| `fml/.state/` | The last run of each flow, for `fml status`. | no (ignores itself) |
+
+`fml run checkout` finds `checkout.fml` in either flow directory; an explicit path always works.
+
+### Running flows
+
+```bash
+fml run                        # every flow in the project (roadmaps are skipped)
+fml run checkout               # one, by name or by path
+fml run --affected             # only the flows the working-tree diff touches
+fml run --affected --base main # …or everything since the branch point
+fml run checkout --env staging # variables from Keel (below)
+fml run checkout --env-file staging.env
+fml run checkout --json        # one JSON document; secrets redacted
+fml run checkout --dry         # print the request plan, send nothing
+```
+
+Where a flow's `{variables}` come from, first match wins: `--var name=value`, `FML_VAR_name` /
+`FML_SECRET_name` in the environment, a `.fml.env` beside the flow, `@vars` in the file. With
+`--env` or `--env-file`, a variable that is still missing is read from the environment by its
+own name or in upper snake case (`{apiBase}` ← `apiBase` or `API_BASE`). Values that arrive this
+way are treated as secrets and redacted in the log and the report, except a plain `http(s)` URL.
+
+`--json` prints `{ tool, ok, actor, env?, summary, flows: [{ file, ok, passed, total, failedAt?,
+failure?, report }] }`. It has the same shape for one flow or twenty.
+
+### The graph, in a little more depth
+
+```bash
+fml graph build            # first time, or after a big checkout; --full ignores the cache
+fml graph callers <symbol> # who calls it          fml graph callees <symbol>
+fml graph tests-for <target>…                      fml graph flows-for <target>…
+fml graph routes           # every route, its handler, its flows
+fml graph hubs             # the most depended-on symbols: change these with care
+fml graph stats            # counts, by kind and by confidence
+```
+
+- **You rarely need `build`.** Every query checks file sizes and times first and re-parses only
+  the files whose content changed. `fml status` is the exception: it only reports
+  (`graph-missing`, `graph-stale`), it never builds.
+- It respects `.gitignore`, skips vendored and generated code (`node_modules`, `*.g.dart`,
+  `*.freezed.dart`, build output) and Django migrations.
+- Languages: Python (Django URLconfs with `include()`, DRF routers and `@action`, Flask and
+  FastAPI decorators, models, serializers, views), Dart (Flutter widgets and their `State`,
+  go_router routes, endpoint constants and enums), TypeScript/JavaScript (Express/Hono routes,
+  Worker `pathname ===` routing, `fetch`, React components and `<Route>`), Rust (axum, actix).
+- **Flows are part of the graph.** An `api` step's method and path are matched to a route in the
+  repo (or, in a client app, to an endpoint the app calls); a `page` node with `route:` is matched
+  to a screen. That is what `flows-for`, `gaps` and `run --affected` stand on.
+- `-C <dir>` asks about another project; `--out <dir>` keeps the index somewhere else (nothing
+  is written into that project).
+
+Known limits, so you know when to double-check: dynamic dispatch and anything built at run time
+is invisible; a URL assembled from several variables is not followed; FastAPI `include_router`
+prefixes and Flutter `MaterialApp(routes:)` are not composed yet; a file with a syntax error is
+indexed as far as the parser recovered (it is tagged `parse-errors`).
+
+### MCP: the same tools for an agent host
+
+```bash
+fml mcp install      # adds { "mcpServers": { "fml": { "command": "fml", "args": ["mcp"] } } } to .mcp.json
+fml mcp config       # just print that snippet
+```
+
+`fml mcp` is a stdio server. Tools: `fml_context`, `fml_impact`, `fml_changed`, `fml_callers`,
+`fml_callees`, `fml_tests_for`, `fml_flows_for`, `fml_gaps`, `fml_routes`, `fml_search`,
+`fml_graph_stats`, `fml_list_flows`, `fml_lint`, `fml_run_flow`, `fml_status`. Each graph tool
+refreshes the graph before it answers.
+
+### With Lore and Keel
+
+Both are optional; when one is missing FML says nothing and carries on.
+
+- **Keel.** `fml run <flow> --env staging` in a repo with a `.keel.toml`, with `keel` on PATH,
+  runs under `keel run -e staging -s <service> --`, so the flow's variables come from Keel.
+  Values never appear in the log or the report.
+- **Lore.** After a run, in a project with a `lore/` directory and `lore` on PATH, FML adds one
+  line to the session log: `fml run fml/flows/checkout.fml (staging): 7/7 passed`, or the failing
+  step. File names, step ids and counts only. `LORE_LOG=0` turns it off.
+- **Who ran it.** Reports name the actor by the rule all three tools share: `LORE_ACTOR`, else
+  `LORE_USER`, `git config lore.user`, the account `gh` is signed in with, `git config user.name`,
+  else `$USER`.
+- **`fml status --json`** has the shape Lore reads at session start:
+  `{"tool":"fml","version":"0.2.0","ok":true,"summary":"…","items":[{"level":"warn","id":"routes-untested","text":"…"}]}`.
+
+### `fml open`
+
+Serves the visual editor on `http://127.0.0.1:4747` with this project's flows loaded; edits are
+written back to the files. It listens on the loopback address only, refuses requests for any
+other host name, and writes need a token that only the served page has.
+
 ## Testing a `.fml` file
 
 ### CLI — `node scripts/demo.ts path/to/file.fml`

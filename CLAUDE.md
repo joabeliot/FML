@@ -5,12 +5,16 @@ that draws it. You write `.fml` (navigation + API journeys as plain text); the
 app parses it, lays it out, and lets you edit node/edge properties straight back
 into the source file.
 
+Since 0.2.0 it is also **the `fml` command**: flows run from any repo, and a
+native **code graph** (tree-sitter) answers "what does this change touch, and
+which flows cover it" for people and agents (CLI and MCP).
+
 **Deploy target:** protoarch.web.app via Firebase Hosting (project `protoarch`, serves `dist/`)
 **Repo:** github.com/joabeliot/FML
 
 > The north star is **executable flows**: run an API journey from the diagram as
 > a test — variables, captured values, status assertions. **The engine is built**
-> (`src/fml/run.ts`); flows run from the CLI today. What's missing is the
+> (`src/fml/run.ts`); flows run from the CLI today (`fml run`). What's missing is the
 > in-app UI. See `lore/ideas/flow-execution.md`. Design new language features to
 > be compatible with it.
 
@@ -22,12 +26,24 @@ into the source file.
 - **Persistence:** localStorage (the workspace is `{ files, entry }`)
 - **Hosting:** Firebase Hosting (static)
 - **No backend. No auth. No database.** Everything lives in the browser.
-- Node 22 runs `.ts` directly — tests and `scripts/demo.ts` need no build step.
+- Node 22.18+ runs `.ts` directly — the CLI, the tests and `scripts/demo.ts` need no build step.
+  **Erasable syntax only** in `cli/`, `scripts/`, `test/` (no enums, no parameter properties; `import type`).
+- **CLI runtime deps are two:** `web-tree-sitter` (pinned exactly, see `grammars/README.md`) and `yaml`.
+  Everything the editor needs is a devDependency (Vite bundles it).
 
 ## Layout
 
 | Path | What lives there |
 |---|---|
+| `bin/fml.mjs`, `bin/strip.mjs` | The `fml` launcher. `strip.mjs` strips types for FML's own files when FML is installed under `node_modules` (Node refuses to there); every child process FML starts goes through `nodeScript()` in `cli/config.ts` so it gets the same hook. |
+| `cli/main.ts`, `cli/commands/` | Command dispatch and the commands: `run` (wraps `scripts/run.ts`, Keel re-exec, lore log, `--affected`), `basic` (lint/list/new/status/show/drift), `graph`, `open`. |
+| `cli/config.ts`, `cli/util.ts`, `cli/flowfiles.ts` | Project root, flow dirs (`fml/flows` + `lore/fml`), `fml/fml.json`; args, the actor rule, lore/keel helpers; flow selection and the last-run state. |
+| `cli/graph/` | The code graph. `extract/<lang>.ts` turn one file into **facts** (symbols, imports, refs, routes, client calls), cached by content hash; `link.ts` resolves them across files into nodes and edges with a confidence; `query.ts` answers (impact, context, changed, gaps…); `store.ts` builds incrementally; `map.ts` writes `MAP.md`. See `lore/features/code-graph.md`. Bump `EXTRACTOR_VERSION` in `store.ts` when an extractor's output changes. |
+| `cli/mcp.ts` | `fml mcp`: JSON-RPC over stdio, written against the protocol (no SDK). |
+| `grammars/` | Tree-sitter grammars as WebAssembly, committed. Pinned with the runtime: read `grammars/README.md` before touching either. |
+| `editor/` | The built editor, committed so `fml open` works from a package install. Refresh with `npm run build:editor` at release. |
+| `test/` | Suites for the graph, the CLI, MCP and the package install, and the fixture projects under `test/fixtures/` (mini Django, Flutter, TS, Rust). Tests copy a fixture to a temp dir; nothing is written under `test/fixtures/`. |
+| `fml/` | FML used on itself: `fml/fml.json` points flows at `examples/`, `fml/graph/MAP.md` is the committed map. |
 | `src/fml/` | The language. Parser, node-type standard, stats. **Zero dependencies** — keep it that way, it has to run in Node and the browser. |
 | `src/fml/nodeTypes.ts` | The canonical node vocabulary (`page`/`api`/`decision`/`event`/`flow`/`ui`) and their expected keys. Changing it changes the language. |
 | `src/fml/variables.ts` | `{name}` resolution — `@vars` defaults + `capture.<name>` on an earlier node in the same doc. Per-doc scope; cross-doc (through a `flow` portal) is an open question, not decided. |
@@ -56,10 +72,13 @@ into the source file.
   change that touches the dashboard (components, hooks, canvas, App), or a
   release, run **`npm run test:all`**, which adds the end-to-end suite. Three
   layers, all no-internet (see `lore/testing/registry.md`):
-  - `npm test`: 15 fast suites: the unit suites under `src/` (parser, stats,
+  - `npm test`: 21 suites: the unit suites under `src/` (parser, stats,
     variables, run, lint, report, drift, mapType, rml, workspace, fmlEdit, fmlStructure,
-    dataWires, radialLayout) plus `scripts/cli.test.ts`, which runs the real CLIs
-    (`run`, `drift`, `demo`) against a local fixture API.
+    dataWires, radialLayout), `scripts/cli.test.ts`, which runs the script CLIs
+    (`run`, `drift`, `demo`) against a local fixture API, and six under `test/`:
+    `graph-extract` (one extractor per language), `graph-link`, `graph-query`,
+    `fml-cli` (the real `fml` binary, with stand-in `keel` and `lore`), `mcp`
+    (a real stdio round trip) and `install` (FML laid out under `node_modules`).
   - `npm run test:e2e`: `scripts/e2e.ts` starts its own Vite server and
     fixture API, drives the real app in Chrome with Playwright, and checks
     the **file text** after every edit. It fails on any console error or
@@ -71,6 +90,11 @@ into the source file.
   renderer, the property panel, `HOW-TO.md` and the examples. Do all of them.
 - **Every Firebase deploy is paired with a git commit + push to `main`.**
 - Never use `any`. Never add a dependency to `src/fml/`.
+- **The CLI's contract with Lore and Keel** is `../TOOL-LINK-CONTRACT.md` (actor rule,
+  `status --json` shape, lore logging, Keel re-exec). `fml status` must stay fast and must
+  never build or refresh the graph: a session-start hook calls it with a timeout.
+- A graph change needs a fixture and a test in `test/`; say in the test name what a person
+  would expect ("a ForeignKey by string reaches the model"), not what the code does.
 
 ## Session Rule
 
@@ -94,6 +118,8 @@ At the end of every session:
 | `lore/architecture/overview.md` | Making structural changes to the canvas or data model |
 | `lore/architecture/models.md` | Changing node/edge data shapes |
 | `lore/ideas/flow-execution.md` | Anything touching variables, `api` keys, or execution |
+| `lore/features/cli.md` | Working on the `fml` command, install, Lore/Keel links |
+| `lore/features/code-graph.md` | Working on the code graph, extractors, queries, MCP |
 | `lore/features/[name].md` | Working on that specific feature |
 | `lore/testing/registry.md` | Writing or reviewing tests |
 | `lore/decisions/` | Making or revisiting a significant decision |
