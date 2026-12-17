@@ -1426,7 +1426,305 @@
           "detail": "FML-40"
         }
       ]
+    },
+    {
+      "id": "FML-41",
+      "name": "fml CLI 0.2.0: run, lint, list, new, status, open; install from GitHub with no build; links with Lore and Keel",
+      "description": "One fml command usable from any repo. Flows in fml/flows and lore/fml. status --json in the shared shape. run --env through Keel, run logged to Lore. See features/cli.md.",
+      "context": [
+        "features/cli.md"
+      ],
+      "plan": null,
+      "status": "done",
+      "priority": "P1",
+      "tags": [
+        "cli",
+        "release"
+      ],
+      "source": "claude: 0.2.0 overnight build 2026-12-17",
+      "created": "2026-12-17",
+      "assigned_to": "claude",
+      "started_at": "2026-12-17",
+      "completed_at": "2026-12-17",
+      "logs": [
+        {
+          "at": "2026-12-17T23:42:30.727808+00:00",
+          "event": "created",
+          "detail": "FML-41"
+        },
+        {
+          "at": "2026-12-17T23:42:55.692539+00:00",
+          "event": "started",
+          "detail": "claude"
+        },
+        {
+          "at": "2026-12-17T23:42:55.700154+00:00",
+          "event": "completed",
+          "detail": null
+        }
+      ]
+    },
+    {
+      "id": "FML-42",
+      "name": "Code graph inside FML: tree-sitter (Python, Dart, TS/JS, Rust), flows linked to code, impact/context/changed/gaps, run --affected",
+      "description": "Native graph with per-edge confidence, incremental by content hash. MAP.md committed, index ignored. See features/code-graph.md.",
+      "context": [
+        "features/code-graph.md"
+      ],
+      "plan": null,
+      "status": "done",
+      "priority": "P1",
+      "tags": [
+        "graph",
+        "release"
+      ],
+      "source": "claude: 0.2.0 overnight build 2026-12-17",
+      "created": "2026-12-17",
+      "assigned_to": "claude",
+      "started_at": "2026-12-17",
+      "completed_at": "2026-12-17",
+      "logs": [
+        {
+          "at": "2026-12-17T23:42:30.733898+00:00",
+          "event": "created",
+          "detail": "FML-42"
+        },
+        {
+          "at": "2026-12-17T23:42:55.706188+00:00",
+          "event": "started",
+          "detail": "claude"
+        },
+        {
+          "at": "2026-12-17T23:42:55.711305+00:00",
+          "event": "completed",
+          "detail": null
+        }
+      ]
+    },
+    {
+      "id": "FML-43",
+      "name": "fml mcp: stdio MCP server over the graph and flow tools, fml mcp install",
+      "description": "15 tools, written against the protocol with no SDK, graph refreshes itself before answering.",
+      "context": [
+        "features/code-graph.md"
+      ],
+      "plan": null,
+      "status": "done",
+      "priority": "P1",
+      "tags": [
+        "mcp",
+        "release"
+      ],
+      "source": "claude: 0.2.0 overnight build 2026-12-17",
+      "created": "2026-12-17",
+      "assigned_to": "claude",
+      "started_at": "2026-12-17",
+      "completed_at": "2026-12-17",
+      "logs": [
+        {
+          "at": "2026-12-17T23:42:30.740334+00:00",
+          "event": "created",
+          "detail": "FML-43"
+        },
+        {
+          "at": "2026-12-17T23:42:55.715801+00:00",
+          "event": "started",
+          "detail": "claude"
+        },
+        {
+          "at": "2026-12-17T23:42:55.719944+00:00",
+          "event": "completed",
+          "detail": null
+        }
+      ]
+    },
+    {
+      "id": "FML-44",
+      "name": "Graph: compose FastAPI include_router prefixes and Flask blueprint url_prefix",
+      "description": "Routes from these appear without their prefix today (MAP.md marks them prefix unknown).",
+      "context": [
+        "features/code-graph.md"
+      ],
+      "plan": null,
+      "status": "backlog",
+      "priority": "P2",
+      "tags": [
+        "graph",
+        "python"
+      ],
+      "source": "claude: 0.2.0 overnight build 2026-12-17",
+      "created": "2026-12-17",
+      "assigned_to": null,
+      "started_at": null,
+      "completed_at": null,
+      "logs": [
+        {
+          "at": "2026-12-17T23:42:30.745413+00:00",
+          "event": "created",
+          "detail": "FML-44"
+        }
+      ]
+    },
+    {
+      "id": "FML-45",
+      "name": "Graph: Flutter MaterialApp(routes:), onGenerateRoute and auto_route screens",
+      "description": "Only go_router GoRoute is read today.",
+      "context": [
+        "features/code-graph.md"
+      ],
+      "plan": null,
+      "status": "backlog",
+      "priority": "P2",
+      "tags": [
+        "graph",
+        "flutter"
+      ],
+      "source": "claude: 0.2.0 overnight build 2026-12-17",
+      "created": "2026-12-17",
+      "assigned_to": null,
+      "started_at": null,
+      "completed_at": null,
+      "logs": [
+        {
+          "at": "2026-12-17T23:42:30.750652+00:00",
+          "event": "created",
+          "detail": "FML-45"
+        }
+      ]
+    },
+    {
+      "id": "FML-46",
+      "name": "Graph: Dart files that parse with errors (11 of 660 in ExpressPay): find the constructs, newer grammar or workaround",
+      "description": "They are indexed only as far as tree-sitter recovered and tagged parse-errors. Updating the grammar means moving web-tree-sitter too: grammars/README.md.",
+      "context": [
+        "features/code-graph.md"
+      ],
+      "plan": null,
+      "status": "backlog",
+      "priority": "P2",
+      "tags": [
+        "graph",
+        "flutter"
+      ],
+      "source": "claude: 0.2.0 overnight build 2026-12-17",
+      "created": "2026-12-17",
+      "assigned_to": null,
+      "started_at": null,
+      "completed_at": null,
+      "logs": [
+        {
+          "at": "2026-12-17T23:42:30.755327+00:00",
+          "event": "created",
+          "detail": "FML-46"
+        }
+      ]
+    },
+    {
+      "id": "FML-47",
+      "name": "Graph: better call resolution: return types, destructured params, Rust trait methods, Riverpod providers",
+      "description": "Calls on an unknown receiver are name-only or hidden by the stop list. Measure on the three real repos before and after.",
+      "context": [
+        "features/code-graph.md"
+      ],
+      "plan": null,
+      "status": "backlog",
+      "priority": "P2",
+      "tags": [
+        "graph"
+      ],
+      "source": "claude: 0.2.0 overnight build 2026-12-17",
+      "created": "2026-12-17",
+      "assigned_to": null,
+      "started_at": null,
+      "completed_at": null,
+      "logs": [
+        {
+          "at": "2026-12-17T23:42:30.760095+00:00",
+          "event": "created",
+          "detail": "FML-47"
+        }
+      ]
+    },
+    {
+      "id": "FML-48",
+      "name": "Check that editor/ is the build of the current src/ (fml open from an install serves it)",
+      "description": "editor/ is a committed copy of dist/, refreshed by npm run build:editor. Nothing fails if it is stale. Add a check to test:all or build it in a release script.",
+      "context": [
+        "features/cli.md"
+      ],
+      "plan": null,
+      "status": "backlog",
+      "priority": "P2",
+      "tags": [
+        "cli",
+        "release"
+      ],
+      "source": "claude: 0.2.0 overnight build 2026-12-17",
+      "created": "2026-12-17",
+      "assigned_to": null,
+      "started_at": null,
+      "completed_at": null,
+      "logs": [
+        {
+          "at": "2026-12-17T23:42:30.764504+00:00",
+          "event": "created",
+          "detail": "FML-48"
+        }
+      ]
+    },
+    {
+      "id": "FML-49",
+      "name": "fml open: drive the injected workspace in a real browser (e2e), and verify on Node 22.18.0 and Windows",
+      "description": "The open server is tested over HTTP only. Node 22.24 and 26.10 ran every suite; 22.18.0 exactly and Windows did not.",
+      "context": [
+        "features/cli.md"
+      ],
+      "plan": null,
+      "status": "backlog",
+      "priority": "P3",
+      "tags": [
+        "cli",
+        "testing"
+      ],
+      "source": "claude: 0.2.0 overnight build 2026-12-17",
+      "created": "2026-12-17",
+      "assigned_to": null,
+      "started_at": null,
+      "completed_at": null,
+      "logs": [
+        {
+          "at": "2026-12-17T23:42:30.768741+00:00",
+          "event": "created",
+          "detail": "FML-49"
+        }
+      ]
+    },
+    {
+      "id": "FML-50",
+      "name": "Roll FML out to the Stablish service repos: fml graph build, commit MAP.md, fml mcp install, wire lore/fml flows to --env",
+      "description": "Not done on purpose: the SDK rollout was held. Per repo: build, read gaps, decide which flows to write first.",
+      "context": [
+        "features/cli.md"
+      ],
+      "plan": null,
+      "status": "backlog",
+      "priority": "P2",
+      "tags": [
+        "adoption"
+      ],
+      "source": "claude: 0.2.0 overnight build 2026-12-17",
+      "created": "2026-12-17",
+      "assigned_to": null,
+      "started_at": null,
+      "completed_at": null,
+      "logs": [
+        {
+          "at": "2026-12-17T23:42:30.773169+00:00",
+          "event": "created",
+          "detail": "FML-50"
+        }
+      ]
     }
   ],
-  "counter": 41
+  "counter": 51
 }

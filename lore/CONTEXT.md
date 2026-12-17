@@ -1,18 +1,50 @@
 # Context — F*ML
 
-**Focus:** FML — `.fml` Flowchart Markup Language: parser (`src/fml/`) + web viewer (React Flow + dagre). One extension, two kinds of map: a flowmap (default) or a roadmap (`type: roadmap` in `@meta`, vocabulary in `src/rml/`)
-**Phase:** R&D → the north star is real. Flows execute and check correctness (`assert.*`, bytes, ETag), drive a real browser (`ui` nodes, FML-19), **stop to ask a person mid-run** (`ask.<name>` / `pause`, FML-26), emit a JSON report with redaction, load secrets from `.fml.env`, and can be checked against an OpenAPI spec (`npm run drift`). The dashboard edits structure, keeps data ports always visible, has variable nodes (FML-27), and has an editable skill-tree Roadmap view for `.rml` (FML-28). Three test layers guard all of it: `npm test` (13 suites), `npm run test:e2e` (Playwright, 66 checks), `npm run test:all`. Live at https://protoarch.web.app / https://fml.arque.app (not redeployed since the first merges)
-**Open:** `feature/map-type` (2026-12-10) is pushed for Joab's review: `.rml` is gone, a roadmap is a `.fml` tagged `type: roadmap`; not merged, not deployed. The earlier stack (RML, ui steps, data vars, roadmap editor, pause/input) is merged to `main` (`b3c1d96`); the live site predates the last merges (no ask/pause there). `lore/backlog-real-app` holds tickets FML-29..40, unmerged. Other open items:
-- FML-24 (live sync v1) awaits sign-off.
-- FML-16 is blocked on Flock access.
-- The lore CLI fix (joabeliot/lore `fix/shorthand-attach`) is local only.
-- Also open: decrypt-then-hash, routing on a captured value, `#` in values, and `INDEX.md`/`GUARDRAILS.md`/`architecture/*.md` still describing protoarque.
+**Focus:** FML is three things on one language core: the `.fml` Flowchart Markup Language and its editor (React Flow + dagre), a flow runner, and since **0.2.0** the **`fml` command** with a native **code graph** (tree-sitter: Python, Dart, TS/JS, Rust) that links flows to the code they exercise. One extension, two kinds of map: a flowmap (default) or a roadmap (`type: roadmap`).
+**Phase:** 0.2.0 is on `main` (2026-12-17): `fml run|lint|list|new|status|open`, `fml graph build|impact|context|changed|callers|callees|tests-for|flows-for|gaps|routes|search|stats`, `fml run --affected`, `fml mcp` (+ `install`). Installs with `npm install -g github:joabeliot/FML` on Node 22.18+, no build step. Links with Lore and Keel per `../TOOL-LINK-CONTRACT.md`. Tests: `npm test` 21 suites / 1028 checks, `npm run test:e2e` 75, `npm run test:all` before a release. The live site (https://protoarch.web.app / https://fml.arque.app) was **not** redeployed: it still predates ask/pause and the map type.
+**Open:**
+- Joab has not reviewed 0.2.0; it was built and merged overnight on his go-ahead ("Merge to main"). The decisions to look at are listed in the 2026-12-17 log entry.
+- `feature/map-type` and the ticket backlog `lore/backlog-real-app` (FML-29..40) came into `main` with this merge.
+- Graph gaps are ticketed: FML-44 (FastAPI/Flask prefixes), FML-45 (Flutter routes beyond go_router), FML-46 (Dart parse errors), FML-47 (call resolution). CLI: FML-48 (`editor/` can go stale), FML-49 (browser test of `fml open`, Node 22.18.0, Windows).
+- FML is not rolled out to the service repos (FML-50); the SDK rollout was held on purpose.
+- Older: FML-24 (live sync) awaits sign-off; FML-16 blocked on Flock access; FML-37 deploy; `GUARDRAILS.md` still describes protoarque.
 
-**Next:** Joab reviews `feature/map-type`, then merge and deploy. After that, from the 2026-12-10 product talk: (1) "Open folder" so a map is a real file on disk shared with agents and git, (2) live roadmap status from linked flows and lore tickets, (3) daily-use layer (one-click done, next-up list, dates), (4) a life vocabulary beside feature/milestone. Product order for FML itself: npm CLI, run viewer on the canvas, MCP server. Every change runs `npm run test:all` before it ships.
+**Next:** Joab reviews 0.2.0 and the decisions below. Then FML-50 on one service repo (stablishApi has flows in `lore/fml/` already): `fml graph build`, read `fml graph gaps`, `fml mcp install`. Then FML-29 (one real ExpressPay journey in CI) and FML-37 (deploy). Every change runs `npm run test:all` before it ships.
 
 ---
 
 ## Log
+
+### 2026-12-17 — Joab / Claude (Fable) — FML 0.2.0: the `fml` command, a native code graph, MCP
+Joab, before sleeping: "FML to be a proper system that we can use for our system", the code-review-graph idea "to be inside … FML makes more sense for this … in that case fml will need a cli … which the agent can use to test the flows as well", and "a way to link these three tools FML, Lore, Keel". His answers to the coordinator's questions: merge to main; install the binaries; native graph in FML, not a wrapper. The coordinator session split the work; this entry is the FML agent's.
+
+What was done (branch `feat/0.2.0` off `feature/map-type`, merged to `main`):
+- **`fml` CLI** (`bin/`, `cli/`): run, lint, list, new, show, drift, status, open, graph, mcp. Detail and reasons in `lore/features/cli.md`.
+- **Code graph** (`cli/graph/`, `grammars/`): facts per file → linked graph with a confidence on every edge → queries. Flows are nodes: step → route → view → model. Detail, numbers and gaps in `lore/features/code-graph.md`.
+- **MCP** (`cli/mcp.ts`): 15 tools over stdio, no SDK.
+- **Tests**: six new suites (370 checks) in `npm test`; registry updated.
+- Mid-run changes from the coordinator, all folded in: flows are also found in `lore/fml/`; `fml status` must never build the graph (it does not; ~80 ms on a 660-file app); install must work from GitHub with no build (the `strip.mjs` hook, `editor/` committed, editor libraries moved to devDependencies); contract §1 actor order gained `LORE_USER`, `git config lore.user` and the gh login.
+
+Checked for real:
+- `npm test` 21 suites, 1028 passed; `npm run build` clean; `npm run test:e2e` 75 passed. All six new suites also pass on Node 22.24.
+- Graph on real repos (index written outside them): healthchecks (public Django, cloned to scratch) 511 files → 3975 nodes, 15731 edges in 0.57 s; expresspayapp (Flutter) 660 files → 8597 nodes, ~32k edges in ~2.3 s, 11 files with parse errors; stablishEngine (Python) 43 files → 315 nodes, 1020 edges in 0.2 s.
+- Lore logging against the real `lore` 0.2.0 (a scratch project). Keel's flags against the real `keel` 0.3.0 help; the re-exec itself only against a stand-in (a real one needs credentials).
+
+Decisions Joab should look at (each has its reason in the feature files):
+1. Flows live in `fml/flows/`; `lore/fml/` is always searched too.
+2. `fml/graph/MAP.md` is committed, the index (`graph.json`, `facts.json`) is git-ignored.
+3. `web-tree-sitter` pinned to exactly 0.25.10; 7.6 MB of grammar `.wasm` committed in `grammars/`.
+4. `editor/` (628 KB, the built editor) is committed so `fml open` works from an install.
+5. React and the other editor libraries are now devDependencies.
+6. `fml run --json` is one aggregate shape, for one flow or many.
+7. With `--env`/`--env-file`, `{apiBase}` falls back to env `apiBase` / `API_BASE`, and such values are redacted unless a bare URL.
+8. `lore/backlog-real-app` (FML-29..40, tickets only) was merged so new tickets could start at FML-41 without colliding.
+9. FML uses itself: `fml/fml.json` points flows at `examples/`.
+
+Not done: no Firebase deploy, no `npm publish`, no rollout to service repos, nothing installed globally from here (the coordinator does that).
+Tickets: FML-41, 42, 43 done; FML-44..50 filed.
+
+Loaded: CLAUDE.md, lore/INDEX.md, GUARDRAILS.md, CONTEXT.md, testing/registry.md, features/rml.md, ../TOOL-LINK-CONTRACT.md
 
 ### 2026-12-10 — Joab / Claude — one extension: `type: roadmap` replaces `.rml`
 - Joab: "ignore the .rml, we'll just make it .fml with a type tag inside it, flowmap or roadmap."
