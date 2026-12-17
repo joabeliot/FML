@@ -26,7 +26,7 @@ What was done (branch `feat/0.2.0` off `feature/map-type`, merged to `main`):
 - Mid-run changes from the coordinator, all folded in: flows are also found in `lore/fml/`; `fml status` must never build the graph (it does not; ~80 ms on a 660-file app); install must work from GitHub with no build (the `strip.mjs` hook, `editor/` committed, editor libraries moved to devDependencies); contract §1 actor order gained `LORE_USER`, `git config lore.user` and the gh login.
 
 Checked for real:
-- `npm test` 21 suites, 1028 passed; `npm run build` clean; `npm run test:e2e` 75 passed. All six new suites also pass on Node 22.24.
+- `npm test` 21 suites, 1028 passed; `npm run build:app` clean; `npm run test:e2e` 75 passed. All six new suites also pass on Node 22.24.
 - Graph on real repos (index written outside them): healthchecks (public Django, cloned to scratch) 511 files → 3975 nodes, 15731 edges in 0.57 s; expresspayapp (Flutter) 660 files → 8597 nodes, ~32k edges in ~2.3 s, 11 files with parse errors; stablishEngine (Python) 43 files → 315 nodes, 1020 edges in 0.2 s.
 - Lore logging against the real `lore` 0.2.0 (a scratch project). Keel's flags against the real `keel` 0.3.0 help; the re-exec itself only against a stand-in (a real one needs credentials).
 

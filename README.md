@@ -106,7 +106,7 @@ npm test           # 21 suites: language, editor logic, the CLIs, the code graph
 npm run test:e2e   # the dashboard, end to end, in Chrome via Playwright (--headed to watch)
 npm run test:all   # test + build + e2e — before any release
 npm run demo -- examples/shop.fml   # structural read, no canvas needed
-npm run build      # tsc -b && vite build
+npm run build:app  # tsc -b && vite build (not named `build`: see lore/features/cli.md)
 npm run build:editor   # build, then refresh editor/ (the built copy `fml open` serves from an install)
 node bin/fml.mjs …     # the CLI from the checkout
 ```
@@ -134,7 +134,7 @@ lore/           project memory: mission, context, decisions, ideas
 Firebase Hosting, project `protoarch`, serving `dist/`:
 
 ```bash
-npm run build
+npm run build:app
 npx firebase-tools deploy --only hosting --project protoarch
 ```
 

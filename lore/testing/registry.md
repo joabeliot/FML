@@ -8,7 +8,7 @@ starts its own Vite server.
 |---|---|---|
 | `npm test` | 21 suites: 14 unit, the script-CLI suite, and six for the `fml` command and code graph | ~25 s |
 | `npm run test:e2e` | the dashboard and browser-driving CLI, end to end (Playwright + Chrome) | ~40 s |
-| `npm run test:all` | `npm test` + `npm run build` + `npm run test:e2e` | under a minute |
+| `npm run test:all` | `npm test` + `npm run build:app` + `npm run test:e2e` | under a minute |
 
 **Rule:** a feature adds its checks to the matching layer, and a bug fix
 adds the test that would have caught it. Run `test:all` before any release

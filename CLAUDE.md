@@ -68,7 +68,9 @@ which flows cover it" for people and agents (CLI and MCP).
 
 ## Working rules
 
-- **Run `npm test` and `npm run build` before saying anything works.** For any
+- **Run `npm test` and `npm run build:app` before saying anything works.** (There is no
+  script named `build` on purpose: npm treats a git package that has one as needing a build,
+  and `npm install -g github:joabeliot/FML` then installs a dead symlink.) For any
   change that touches the dashboard (components, hooks, canvas, App), or a
   release, run **`npm run test:all`**, which adds the end-to-end suite. Three
   layers, all no-internet (see `lore/testing/registry.md`):
