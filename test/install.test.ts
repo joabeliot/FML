@@ -38,7 +38,9 @@ const run = (args: string[], env: Record<string, string> = {}): Promise<{ code: 
   });
 
 try {
-  ok("no build step: package.json has no install-time script", !["preinstall", "install", "postinstall", "prepare", "prepack"].some((s) => s in pkg.scripts));
+  // npm (pacote) treats a git package with any of these scripts as needing a build: it then runs
+  // `npm install` in a temp clone and a global install ends up a symlink to that deleted clone.
+  ok("no build step: no script npm would run for a git install — that includes one named `build`", !["preinstall", "install", "postinstall", "prepare", "prepack", "build"].some((s) => s in pkg.scripts));
   ok("runtime dependencies are only the parser runtime and yaml", Object.keys(pkg.dependencies).sort().join() === "web-tree-sitter,yaml");
   ok("the tree-sitter runtime is pinned exactly (grammars only load on 0.25.x)", pkg.dependencies["web-tree-sitter"] === "0.25.10");
   const v = await run(["--version"]);

@@ -200,10 +200,10 @@ export async function startOpenServer(root: string, opts: { port?: number; dist?
 export async function openCommand(a: Args, root: string): Promise<number> {
   if (!existsSync(join(editorDir(), "index.html"))) {
     if (existsSync(join(FML_HOME, "node_modules", "vite"))) {
-      console.error("fml: building the editor once (npm run build)…");
-      const r = spawnSync("npm", ["run", "build"], { cwd: FML_HOME, stdio: ["ignore", "ignore", "inherit"] });
-      if (r.status !== 0) throw new UsageError(`could not build the editor — run \`npm install && npm run build\` in ${FML_HOME}`);
-    } else throw new UsageError(`the editor is not built — run \`npm install && npm run build\` in ${FML_HOME}`);
+      console.error("fml: building the editor once (npm run build:app)…");
+      const r = spawnSync("npm", ["run", "build:app"], { cwd: FML_HOME, stdio: ["ignore", "ignore", "inherit"] });
+      if (r.status !== 0) throw new UsageError(`could not build the editor — run \`npm install && npm run build:app\` in ${FML_HOME}`);
+    } else throw new UsageError(`the editor is not built — run \`npm install && npm run build:app\` in ${FML_HOME}`);
   }
   const srv = await startOpenServer(root, { port: num(a, "port") ?? 4747 }).catch(async (err: NodeJS.ErrnoException) => {
     if (err.code === "EADDRINUSE") return startOpenServer(root);

@@ -19,6 +19,10 @@ is HOW-TO.md → "FML for agents". This file is the why, and the things that are
   (`cli/config.ts`), which passes `--import bin/strip.mjs`. `test/install.test.ts` lays the
   package out under a `node_modules/` and runs it, using the `files` list from `package.json`,
   so a file the CLI needs but `files` forgot fails there.
+- **There is no npm script named `build`** (it is `build:app`). npm treats a git package that has
+  a `build`, `prepare`, `prepack` or install script as one it must build: it runs `npm install` in
+  a temp clone, and `npm install -g github:…` then leaves a symlink to that clone, which is
+  deleted. Found by installing from GitHub after the first push; `test/install.test.ts` guards it.
 - **Runtime dependencies: `web-tree-sitter` and `yaml`.** React, React Flow, dagre and d3 moved to
   devDependencies: Vite bundles them, an install of the CLI should not pull them.
 - **The editor ships built** in `editor/` (628 KB, committed), because a package install has no
