@@ -1,0 +1,45 @@
+@meta
+  title: Checkout
+  base: {apiBase}
+
+@nodes
+  login    = api
+  products = api
+  order    = api
+  quote    = api
+  Done     = page
+
+@node login {
+  method: POST
+  path: /api/auth/login/
+  body: {"email":"{email}"}
+  capture.token: $.token
+  expect: 200
+}
+
+@node products {
+  path: /api/shop/products/
+  auth: bearer {token}
+  expect: 200
+}
+
+@node order {
+  method: POST
+  path: /api/shop/orders/
+  auth: bearer {token}
+  capture.orderId: $.id
+  expect: 201
+}
+
+@node quote {
+  method: POST
+  path: /api/shop/orders/{orderId}/quote/
+  auth: bearer {token}
+  expect: 200
+}
+
+@flow
+  login -200> products
+  products -200> order
+  order -201> quote
+  quote -200> Done

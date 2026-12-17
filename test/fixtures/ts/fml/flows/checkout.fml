@@ -1,0 +1,15 @@
+@meta
+  base: http://localhost:3000
+
+@nodes
+  pay  = api
+  Done = page
+
+@node pay {
+  method: POST
+  path: /api/checkout
+  expect: 200
+}
+
+@flow
+  pay -200> Done

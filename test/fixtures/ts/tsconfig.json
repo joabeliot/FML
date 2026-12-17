@@ -1,0 +1,4 @@
+{
+  // path alias used by the fixture
+  "compilerOptions": { "baseUrl": ".", "paths": { "@/*": ["src/*"] } }
+}
