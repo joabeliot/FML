@@ -12,7 +12,7 @@
 import { readFileSync } from "node:fs";
 import { dirname, resolve as resolvePath } from "node:path";
 import { parse as parseYaml } from "yaml";
-import { parse } from "../src/fml/index.ts";
+import { mapTypeOf, parse } from "../src/fml/index.ts";
 import { checkDrift } from "../src/fml/drift.ts";
 
 const args = process.argv.slice(2);
@@ -50,7 +50,12 @@ const resolve = (path: string, from: string | undefined): string | undefined => 
   }
 };
 
-const res = parse(readFileSync(file, "utf8"), { resolve });
+const source = readFileSync(file, "utf8");
+if (mapTypeOf(source) === "roadmap") {
+  console.error(`${file} is a roadmap (@meta type: roadmap) — it has no requests to check against a spec.`);
+  process.exit(2);
+}
+const res = parse(source, { resolve });
 if (res.errors.length > 0) {
   console.error(`${file} has errors:`);
   for (const e of res.errors) console.error(`  line ${e.line}: ${e.message}`);

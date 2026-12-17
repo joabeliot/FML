@@ -1,5 +1,5 @@
-// The roadmap view (FML-21, redrawn and made editable in FML-28): an .rml
-// file drawn as a game skill tree.
+// The roadmap view (FML-21, redrawn and made editable in FML-28): a .fml
+// file whose @meta says `type: roadmap`, drawn as a game skill tree.
 //
 // Roots sit at the centre and everything grows outward; each area keeps to
 // its own wedge in its own colour. Square tiles are features (bigger when
@@ -8,7 +8,7 @@
 // is done); the rest are locked and dim. Lines turn gold once their
 // prerequisite is done.
 //
-// Everything is editable here and written straight back into the .rml with
+// Everything is editable here and written straight back into the file with
 // the same surgical edits the flow view uses (⌘Z undoes): add a feature or
 // milestone, drag a tile's handle onto another to make it a dependency,
 // rename, change any field, delete.
@@ -164,7 +164,7 @@ const DISPLAY_SHORT: Record<RmlDisplay, string> = { done: "done", active: "in pr
 const nodeTypes = { rml: RmlTile };
 
 interface Props {
-  /** `.rml` file keys in the workspace (e.g. "roadmap.rml"). */
+  /** Keys of the workspace's roadmap files (e.g. "roadmap"). */
   files: string[];
   active: string | null;
   onActive: (key: string) => void;
@@ -352,7 +352,8 @@ function RoadmapCanvas(props: Props) {
         <div className="max-w-[380px] rounded-xl border border-line bg-surface p-5 text-center">
           <div className="text-[13px] font-medium text-ink">No roadmap loaded</div>
           <p className="mt-1.5 text-[11.5px] leading-relaxed text-ink-dim">
-            Open a <span className="font-mono">.rml</span> file — features and milestones, where{" "}
+            Open a <span className="font-mono">.fml</span> file with <span className="font-mono">type: roadmap</span> in its{" "}
+            <span className="font-mono">@meta</span> — features and milestones, where{" "}
             <span className="font-mono">A -&gt; B</span> means B depends on A — start a new one, or load F*ML's own roadmap.
           </p>
           <div className="mt-3 flex justify-center gap-2">
@@ -415,16 +416,16 @@ function RoadmapCanvas(props: Props) {
           >
             {props.files.map((f) => (
               <option key={f} value={f}>
-                {f}
+                {f}.fml
               </option>
             ))}
           </select>
         ) : (
-          <span className="font-mono text-[11px] text-ink">{props.active}</span>
+          <span className="font-mono text-[11px] text-ink">{props.active}.fml</span>
         )}
         <button
           className="text-[12px] leading-none text-ink-mute transition-colors hover:text-danger"
-          title={`Remove ${props.active} from the workspace`}
+          title={`Remove ${props.active}.fml from the workspace`}
           onClick={() => props.active && props.onRemove(props.active)}
         >
           ×

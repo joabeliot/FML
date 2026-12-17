@@ -36,6 +36,7 @@ import type {
   ParseResult,
 } from "./types.ts";
 import { NODE_TYPE_NAMES, UNTYPED, isKnownType, missingKeys } from "./nodeTypes.ts";
+import { MAP_TYPES, isMapType } from "./mapType.ts";
 
 /** FML's own node-type standard — the default vocabulary. */
 export const FML_VOCABULARY: FmlVocabulary = {
@@ -575,6 +576,13 @@ export function parse(src: string, opts: ParseOptions = {}): ParseResult {
   const docs = resolveFile(src, undefined, ctx);
   if (docs.length === 0) docs.push({ name: "main", meta: {}, vars: {}, nodes: [], edges: [] });
   dedupeNames(docs, warnings);
+
+  // `type:` in the root @meta says what kind of map this is (mapType.ts).
+  // A value that isn't one is almost always a typo, and reads as a flowmap.
+  const declared = docs[0]!.meta.type;
+  if (declared !== undefined && !isMapType(declared)) {
+    warnings.push({ line: 0, message: `@meta type "${declared}" isn't one of ${MAP_TYPES.join(", ")} — read as a flowmap` });
+  }
 
   return {
     ok: errors.length === 0,

@@ -33,7 +33,7 @@ import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { createInterface } from "node:readline";
 import { Writable } from "node:stream";
 import { dirname, resolve as resolvePath } from "node:path";
-import { parse, type FmlDoc } from "../src/fml/index.ts";
+import { mapTypeOf, parse, type FmlDoc } from "../src/fml/index.ts";
 import { buildReport, collectSecrets, makeRedactor, type Redactor } from "../src/fml/report.ts";
 import { parseSecretsFile } from "../src/fml/secrets.ts";
 import {
@@ -113,7 +113,12 @@ const resolve = (path: string, from: string | undefined): string | undefined => 
   }
 };
 
-const res = parse(readFileSync(file, "utf8"), { resolve });
+const source = readFileSync(file, "utf8");
+if (mapTypeOf(source) === "roadmap") {
+  console.error(`${file} is a roadmap (@meta type: roadmap) — there is nothing to run. Try: npm run demo -- ${file}`);
+  process.exit(1);
+}
+const res = parse(source, { resolve });
 if (res.errors.length > 0) {
   console.error(`${file} has errors:`);
   for (const e of res.errors) console.error(`  line ${e.line}: ${e.message}`);
@@ -131,7 +136,24 @@ if (!doc) {
 // that narrowing into the functions below.
 const flow: FmlDoc = doc;
 
-const supplied = { ...fileSecrets, ...envVars, ...envSecrets, ...cliVars };
+const supplied: Record<string, string> = { ...fileSecrets, ...envVars, ...envSecrets, ...cliVars };
+// `fml run --env <env>` (through Keel) and `--env-file` put the service's
+// variables in the plain environment. An input nothing else supplied is read
+// from there: {apiBase} from `apiBase`, else `API_BASE`. Everything taken this
+// way is redacted like a declared secret, except a bare http(s) base URL —
+// hiding the host would make every request line unreadable.
+if (process.env.FML_ENV_INPUTS === "1") {
+  const upperSnake = (n: string): string => n.replace(/([a-z0-9])([A-Z])/g, "$1_$2").replace(/[^A-Za-z0-9]+/g, "_").toUpperCase();
+  // requiredInputs reads node data; `@meta base: {apiBase}` is an input too.
+  const inMeta = Object.values(flow.meta).flatMap((v) => [...v.matchAll(/\{([A-Za-z_][\w.]*)\}/g)].map((m) => m[1] ?? ""));
+  for (const n of new Set([...requiredInputs(flow), ...inMeta])) {
+    if (!n || supplied[n] !== undefined || flow.vars[n] !== undefined) continue;
+    const v = process.env[n] ?? process.env[upperSnake(n)];
+    if (v === undefined || v === "") continue;
+    supplied[n] = v;
+    if (!/^https?:\/\/[^\s@?#]+$/.test(v)) declaredSecrets[n] = v;
+  }
+}
 const needed = requiredInputs(flow).filter((n) => supplied[n] === undefined);
 if (needed.length > 0) {
   console.error(`missing run-time input(s): ${needed.join(", ")}`);

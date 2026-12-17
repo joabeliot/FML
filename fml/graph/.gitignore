@@ -1,0 +1,4 @@
+# The index is rebuilt from source: fml graph build. MAP.md is the part to commit.
+facts.json
+graph.json
+*.tmp-*

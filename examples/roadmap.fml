@@ -1,8 +1,9 @@
-# roadmap.rml — F*ML's own roadmap, in RML.
+# roadmap.fml — F*ML's own roadmap.
 #
-# RML is FML's grammar with a different meaning: nodes are features and
-# milestones, and `A -> B` reads "A unlocks B" (B depends on A). A node can
-# depend on several others — it's a DAG.
+# `type: roadmap` in @meta is what makes a .fml file a roadmap. Same grammar,
+# different meaning: nodes are features and milestones, and `A -> B` reads
+# "A unlocks B" (B depends on A). A node can depend on several others — it's
+# a DAG.
 #
 #   status       pending | active | done   (pending when absent)
 #   area         a category — nodes in one area share a colour
@@ -14,6 +15,7 @@
 # frontier. Built-but-in-review work is `active` here, not `done`.
 
 @meta
+  type: roadmap
   title: F*ML roadmap
 
 @nodes

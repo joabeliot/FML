@@ -235,6 +235,20 @@ try {
     const e = await cli("scripts/demo.ts", [broken]);
     ok("demo reports a parse error with its line", e.out.includes("ok: false") && e.out.includes("line 4"), e.out);
   }
+
+  // 9. a roadmap is a .fml too (@meta type: roadmap) --------------------------------
+  {
+    const road = join(dir, "plan.fml");
+    writeFileSync(road, "@meta\n  type: roadmap\n@nodes\n  a = feature\n  b = milestone\n@node a {\n  status: done\n  stauts: x\n}\n@flow\n  a -> b\n");
+    const d = await cli("scripts/demo.ts", [road]);
+    ok("demo reads a roadmap with its own vocabulary", d.out.includes("ok: true") && !d.out.includes("warnings:"), d.out);
+    ok("…and says where it stands", d.out.includes("1/2 done") && d.out.includes("1 ready"), d.out);
+    ok("…and runs the roadmap checks", d.out.includes(`"stauts" isn't an RML key`), d.out);
+    const r = await cli("scripts/run.ts", [road]);
+    ok("run refuses a roadmap, with the reason", r.code === 1 && r.err.includes("is a roadmap"), r.err);
+    const x = await cli("scripts/drift.ts", [road, join(dir, "spec.json")]);
+    ok("drift refuses a roadmap too", x.code === 2 && x.err.includes("is a roadmap"), x.err);
+  }
 } finally {
   await fx.close();
   rmSync(dir, { recursive: true, force: true });

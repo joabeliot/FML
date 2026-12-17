@@ -1,0 +1,33 @@
+@meta
+  title: Sign in
+  base: {apiBase}
+
+@nodes
+  Login    = page
+  login    = api
+  products = api
+  Home     = page
+
+@node Login {
+  route: /login
+}
+
+@node login {
+  method: POST
+  path: /api/auth/login/
+  expect: 200
+}
+
+@node products {
+  path: /api/shop/products/
+  expect: 200
+}
+
+@node Home {
+  route: /home
+}
+
+@flow
+  Login -submit> login
+  login -200> products
+  products -200> Home

@@ -12,6 +12,8 @@
 | `features/nodes.md` | Working on node creation, styling, or acquired state |
 | `features/edges.md` | Working on edge drawing or connection logic |
 | `features/persistence.md` | Working on save/load or JSON export |
+| `features/cli.md` | Working on the `fml` command, install, or the Lore/Keel links |
+| `features/code-graph.md` | Working on the code graph, its extractors, queries or MCP tools |
 | `testing/registry.md` | Writing or reviewing tests |
 | `decisions/` | Making or revisiting a significant decision |
 

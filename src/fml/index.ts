@@ -1,4 +1,6 @@
 export { FML_VOCABULARY, parse } from "./parse.ts";
+export { MAP_TYPES, declaredMapType, isMapType, mapTypeOf, withMapType } from "./mapType.ts";
+export type { MapType } from "./mapType.ts";
 export { analyze, analyzeFile, formatStats } from "./stats.ts";
 export {
   EXEC_KEY_PREFIXES,

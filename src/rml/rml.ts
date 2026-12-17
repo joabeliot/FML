@@ -1,13 +1,17 @@
 // RML — RoadMap Language (FML-21).
 //
-// FML maps an API flow so you can watch the logic run; RML maps a *project*
-// so you can see where you are and what's next. Same grammar — the RML file
-// is parsed by src/fml/parse.ts with this module's vocabulary — different
-// meaning:
+// FML maps an API flow so you can watch the logic run; a roadmap maps a
+// *project* so you can see where you are and what's next. It is a .fml file
+// like any other — `type: roadmap` in its @meta is what makes it one
+// (src/fml/mapType.ts) — parsed by src/fml/parse.ts with this module's
+// vocabulary. Same grammar, different meaning:
 //
 //   nodes   milestones and features, not screens and requests
 //   edges   `A -> B` reads "A unlocks B": B depends on A. A node can depend
 //           on several others at once, so it's a DAG, not a tree.
+//
+//   @meta
+//     type: roadmap
 //
 //   @nodes
 //     auth      = feature
@@ -34,7 +38,8 @@
 //
 // Zero dependencies, like src/fml/.
 
-import type { FmlDoc, FmlNode, FmlVocabulary } from "../fml/index.ts";
+import { mapTypeOf, parse } from "../fml/index.ts";
+import type { FmlDoc, FmlNode, FmlVocabulary, ParseOptions, ParseResult } from "../fml/index.ts";
 
 export const RML_TYPES = ["feature", "milestone"] as const;
 export const RML_STATUSES = ["pending", "active", "done"] as const;
@@ -48,6 +53,15 @@ export const RML_VOCABULARY: FmlVocabulary = {
   isKnown: (type) => (RML_TYPES as readonly string[]).includes(type),
   missing: () => [],
 };
+
+/**
+ * Parse a .fml file as whatever kind of map it says it is: a roadmap with
+ * RML's vocabulary, anything else with FML's own. The one entry point for
+ * code that takes a file without knowing its kind (the CLIs, the workspace).
+ */
+export function parseMap(src: string, opts: Omit<ParseOptions, "vocabulary"> = {}): ParseResult {
+  return mapTypeOf(src) === "roadmap" ? parse(src, { ...opts, vocabulary: RML_VOCABULARY }) : parse(src, opts);
+}
 
 export function statusOf(node: FmlNode): RmlStatus {
   const s = node.data.status?.trim().toLowerCase();
