@@ -1750,7 +1750,36 @@
           "detail": "FML-51"
         }
       ]
+    },
+    {
+      "id": "FML-52",
+      "name": "Flows as entities: per-environment reputation fed by Watcher",
+      "description": "Extends FML-51. Joab's picture: a bike taken apart into handle, brake, clutch. Every flow in the code is an entity of its own, made of steps (each step an endpoint or function), so that facts can be attached to it. (1) Entity: a stable flow id, its steps, the files and functions under each step (from the code graph), and the Watcher routes each step shows up as. (2) Facts are kept per environment (staging, preprod, production): deployed there or not, at which commit, last seen working, how often. (3) Reputation comes from Watcher: every time real traffic completes the flow's steps in order with good answers, the flow earns standing in that environment; failures cost it. A flow with enough clean runs is tagged 'working in production'. (4) An agent (Joab plans OpenHands) watches Watcher's log and attaches requests to flows; FML must expose the matching rules and an API or file it can write the tags to. (5) Use while coding: before a change, show what is already out there, what is proven and where, and what you are about to touch; a sanity step in development, a warning rather than a wall. Open questions: 200 is not proof (a webhook can answer 200 and send nothing), so a step needs an outcome check, e.g. the billing message trail; reputation must belong to a version of the flow and reset when its code changes; rarely-used flows (trial end, refund) need synthetic runs (see stablish STB-1 control box); how small a step should be. Pilot: the billing flows in stablishApi.",
+      "context": [
+        "tickets"
+      ],
+      "plan": null,
+      "status": "backlog",
+      "priority": "P1",
+      "tags": [
+        "flows",
+        "status",
+        "watcher",
+        "openhands"
+      ],
+      "source": "Joab 2026-12-19",
+      "created": "2026-12-19",
+      "assigned_to": null,
+      "started_at": null,
+      "completed_at": null,
+      "logs": [
+        {
+          "at": "2026-12-19T16:25:03.796224+00:00",
+          "event": "created",
+          "detail": "FML-52"
+        }
+      ]
     }
   ],
-  "counter": 52
+  "counter": 53
 }
