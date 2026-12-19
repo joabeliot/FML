@@ -212,7 +212,8 @@ try {
 
   console.log("graph");
   {
-    const b = await fml(["graph", "build", "--json"], root);
+    // --full: the runs above already built the graph (a run records what it proved against the code)
+    const b = await fml(["graph", "build", "--full", "--json"], root);
     const bj = json<{ ok: boolean; parsed: number; reused: number; stats: { files: number; nodes: number } }>(b);
     ok("graph build parses the repo", b.code === 0 && bj.parsed === 17 && bj.stats.files === 17 && bj.stats.nodes > 40, bj);
     ok("it writes fml/graph/ with a committed map and an ignored index", existsSync(join(root, "fml/graph/MAP.md")) && existsSync(join(root, "fml/graph/graph.json")) && git(root, "status", "--porcelain", "--ignored").includes("!! fml/graph/graph.json"));

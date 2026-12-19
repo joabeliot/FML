@@ -10,6 +10,7 @@ import type { RunReport } from "../../src/fml/report.ts";
 import { mapTypeOf } from "../../src/fml/index.ts";
 import { FML_HOME, nodeScript } from "../config.ts";
 import { recordRuns, selectFlows, type LastRun } from "../flowfiles.ts";
+import { record } from "../flowstatus.ts";
 import { GraphIndex, changed } from "../graph/query.ts";
 import { ensureGraph } from "../graph/store.ts";
 import { UsageError, actor, has, keelService, loreLog, onPath, str, type Args } from "../util.ts";
@@ -188,6 +189,18 @@ export async function runCommand(a: Args, root: string, cwd: string, argv: strin
     runs[o.file] = { ok: o.ok, at, passed: o.passed, total: o.total, actor: who, ...(o.failedAt ? { failedAt: o.failedAt } : {}), ...(envName ? { env: envName } : {}) };
   }
   recordRuns(root, runs);
+  // what this proves about each flow, against the code as it is now (fml/status.json)
+  if (existsSync(join(root, "fml")) && process.env.FML_NO_STATUS !== "1") {
+    try {
+      const { graph } = await ensureGraph(root);
+      const items = outcomes
+        .filter((o) => o.doc !== undefined && !o.error && !o.file.startsWith("/") && !o.file.startsWith(".."))
+        .map((o) => ({ flow: `${o.file}#${o.doc ?? ""}`, env: envName ?? "local", ok: o.ok, by: who, source: "run" as const }));
+      record(new GraphIndex(graph), root, items);
+    } catch {
+      /* the status is a memory aid: never fail a run over it */
+    }
+  }
   const where = envName ? ` (${envName})` : "";
   const line = (o: FlowOutcome): string => `fml run ${o.file}${where}: ${o.ok ? `${o.passed}/${o.total} passed` : o.error ? "did not run" : `FAILED at ${o.failedAt ?? "?"} (${o.passed}/${o.total} passed)`}`;
   if (outcomes.length <= 3) for (const o of outcomes) loreLog(line(o), cwd);

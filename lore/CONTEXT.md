@@ -920,3 +920,13 @@ Initialized protoarque — a canvas-based tech tree / roadmap builder inspired b
 Loaded: none (init session)
 Left open: Vite project not yet bootstrapped, Firebase project not created
 Carry forward: JB wants to plan properly before building — confirm feature scope before writing code
+
+### 2026-12-19 — joabeliot Claude (Fable)
+FML-51 step one: flow status, on branch `feat/flow-status` (PR open, not merged: Joab was asleep).
+- `cli/flowstatus.ts`, `cli/commands/flow.ts`: evidence per flow and environment in `fml/status.json`; states new / proven / changed / failing; `fml flow status|mark|forget|scope`; MCP `fml_flow_status`.
+- `fml run` records evidence (env from `--env`, else `local`) and now builds or refreshes the code graph to do it. `fml graph changed`, `fml_changed` and `fml status` warn when code under a proven flow changed.
+- Tests: new suite `test/flow-status.test.ts` (36 checks). `npm test`: all suites pass except one check in `fml-cli` ("--env with .keel.toml but no keel binary") that fails on the Mac mini with or without this change, because a real `keel` is on PATH there. Typecheck and `build:app` pass.
+- Tried on a scratch copy of stablishApi: graph build 0.7 s; a RevenueCat webhook flow reaches 23 symbols in 5 files.
+Loaded: CLAUDE.md, cli/, test/kit.ts. Written: lore/features/flow-status.md.
+Left open: SCOPE_DEPTH (3) is a guess; name-only edges, settings and migrations are outside the scope; no "last confirmed" date. FML-52 (Watcher as sensor) and FML-53 (registry) not started.
+Carry forward: Joab reviews the PR; then try it for real on stablishApi (FML-50).

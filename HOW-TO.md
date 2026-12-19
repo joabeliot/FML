@@ -1133,6 +1133,7 @@ Every command takes `--json`. Exit codes: `0` ok, `1` a check failed, `2` wrong 
 
 | When | Command | What you get |
 |---|---|---|
+| Is this flow proven, and where | `fml flow status` | Per flow and environment: new, proven, changed since it was proven (names the code that differs), failing. `fml run --env E` records it; `fml flow mark <flow> --env production --note "…"` records what a person checked. Kept in `fml/status.json`: commit it. |
 | Starting a session | `fml status` | Flows found, lint errors, last run of each flow, whether the graph is fresh, routes with no flow. Fast; never builds anything. |
 | Before reading code to change it | `fml graph context <file>…` | The least you need to read: the file, then only the line ranges of its callers and callees, plus the tests and flows to run. With a token estimate. |
 | Before changing a function, model or route | `fml graph impact <target>…` | Everything that depends on it, nearest first: symbols, routes, flows (with the step), tests. |
@@ -1202,6 +1203,7 @@ linked by name alone.
 | `fml/fml.json` | Optional settings: `{ "flows": ["tests/flows"], "graph": { "exclude": ["legacy/"] } }` | yes |
 | `fml/graph/MAP.md` | A readable map: routes → handlers → flows, routes with no flow, screens, hubs. Changes only when the surface does. | yes |
 | `fml/graph/graph.json`, `facts.json` | The index. Rebuilt from source on any machine (seconds). | no (git-ignored by a `.gitignore` the build writes) |
+| `fml/status.json` | What each flow was proven against, per environment (hashes, names, dates). | yes |
 | `fml/.state/` | The last run of each flow, for `fml status`. | no (ignores itself) |
 
 `fml run checkout` finds `checkout.fml` in either flow directory; an explicit path always works.
