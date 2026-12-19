@@ -73,3 +73,10 @@ that fingerprint was first proven, not the last time it was confirmed.
 - Blocking anything. It warns; a person or an agent decides.
 - A "last confirmed" date, run counts, or reputation (FML-52).
 - Evidence shared across repos or machines beyond git (FML-53).
+
+## Step two: the manifest and the registry (FML-52/53, dummy built 2026-12-20)
+
+- `fml manifest [--service S] [--push]` writes `fml/manifest.json`: per flow its id, fingerprint and steps (method, route pattern from the code graph, `expect`, and `allowed` = the statuses on the step's other arrows). A route no flow covers gets a generated one-step flow (`generated:<route>`, 2xx/3xx expected, 4xx allowed).
+- `--push` posts it to `FML_REGISTRY_URL/manifests` (bearer `FML_REGISTRY_KEY`). `fml flow live --env E` reads `/flows?service=&env=`.
+- The registry and a Django observer that loads the manifest are not in this repo: the working dummy is `jb-sio/ctrl` (registry in Node + SQLite written Worker-style, `flowwatch` middleware, a traffic simulator, `./demo.sh`).
+- Known limit found there: `fml graph changed` does not map the diff when the FML project is a subfolder of the git repo.

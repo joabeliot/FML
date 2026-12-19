@@ -4,6 +4,7 @@ import { resolve } from "node:path";
 import { VERSION, findRoot } from "./config.ts";
 import { lintCommand, listCommand, newCommand, passthrough, statusCommand } from "./commands/basic.ts";
 import { FLOW_VALUED, flowCommand } from "./commands/flow.ts";
+import { MANIFEST_VALUED, flowLive, manifestCommand } from "./commands/manifest.ts";
 import { GRAPH_VALUED, graphCommand } from "./commands/graph.ts";
 import { openCommand } from "./commands/open.ts";
 import { RUN_VALUED, runCommand } from "./commands/run.ts";
@@ -28,6 +29,10 @@ const HELP = `fml ${VERSION} — flows you can run, and a code graph that knows 
     fml flow status [flow…] [--env E]   new / proven / changed since proven / failing
     fml flow mark <flow> --env E [--failed] [--note "…"]   record it by hand (e.g. checked in production)
     fml flow forget <flow> [--env E]    fml flow scope <flow>   the code a flow reaches
+
+  live traffic   (a flow registry: FML_REGISTRY_URL, FML_REGISTRY_KEY)
+    fml manifest [--push] [--service S]   compile flows to fml/manifest.json for the service to load
+    fml flow live --env E [--all]         how each flow is doing on real traffic in E
 
   code graph   (every query takes --json; the graph refreshes itself when files changed)
     fml graph build [--full]       parse the repo → fml/graph/
@@ -97,7 +102,15 @@ export async function main(argv: string[]): Promise<number> {
         const a = parseArgs(rest, new Set(["root", "port"]));
         return await openCommand(a, rootOf(a));
       }
+      case "manifest": {
+        const a = parseArgs(rest, MANIFEST_VALUED);
+        return await manifestCommand(a, rootOf(a), cwd);
+      }
       case "flow": {
+        if (rest[0] === "live") {
+          const la = parseArgs(rest.slice(1), new Set(["env", "service", "registry", "root"]));
+          return await flowLive(la, rootOf(la));
+        }
         const a = parseArgs(rest.slice(1), FLOW_VALUED);
         return await flowCommand(rest[0], a, rootOf(a), cwd);
       }

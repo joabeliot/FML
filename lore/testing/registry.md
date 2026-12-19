@@ -6,7 +6,7 @@ starts its own Vite server.
 
 | Command | What runs | Time |
 |---|---|---|
-| `npm test` | 22 suites: 14 unit, the script-CLI suite, and seven for the `fml` command and code graph | ~25 s |
+| `npm test` | 23 suites: 14 unit, the script-CLI suite, and eight for the `fml` command and code graph | ~25 s |
 | `npm run test:e2e` | the dashboard and browser-driving CLI, end to end (Playwright + Chrome) | ~40 s |
 | `npm run test:all` | `npm test` + `npm run build:app` + `npm run test:e2e` | under a minute |
 

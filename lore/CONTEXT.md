@@ -930,3 +930,7 @@ FML-51 step one: flow status, on branch `feat/flow-status` (PR open, not merged:
 Loaded: CLAUDE.md, cli/, test/kit.ts. Written: lore/features/flow-status.md.
 Left open: SCOPE_DEPTH (3) is a guess; name-only edges, settings and migrations are outside the scope; no "last confirmed" date. FML-52 (Watcher as sensor) and FML-53 (registry) not started.
 Carry forward: Joab reviews the PR; then try it for real on stablishApi (FML-50).
+
+### 2026-12-20 — joabeliot Claude (Fable)
+`fml manifest` and `fml flow live` on branch `feat/flow-manifest` (stacked on `feat/flow-status`), for the flow reputation dummy Joab asked for (`jb-sio/ctrl`). New suite `test/manifest.test.ts` (16 checks). Typecheck passes; same one machine-specific `fml-cli` failure as before.
+Left open: `fml graph changed` in a project that is a subfolder of its git repo; no MCP tool for live status yet.
