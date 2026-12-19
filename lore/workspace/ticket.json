@@ -1724,7 +1724,33 @@
           "detail": "FML-50"
         }
       ]
+    },
+    {
+      "id": "FML-51",
+      "name": "Flow status: tested, in production, new, and a warning when you touch a working flow",
+      "description": "Joab: FML should know, per flow, whether it has been tested and is live, so the team can see which flows work, and get flagged when a change touches one that was working. Wanted: (1) every .fml flow carries a status: new (added, never run green), tested (ran green on staging: when, which commit, by whom), production (that tested commit is deployed), broken (last run failed). A flow that is new or changed since its last green run is shown as NOT TESTED. (2) Status is set by evidence, not by hand: fml run records the result against the commit; a promote step marks flows as production when their tested commit ships. (3) The code graph links each flow to the files and functions it goes through, so fml graph impact <files> says: you are touching flow X, which is in production and was last green on <date>: re-run it. Editing code under a production flow drops it back to 'changed, not re-tested' until it runs green again. (4) fml status lists every flow with its status, and the lifecycle hooks print the warning before a change and block 'finished' while a touched production flow has not been re-run. Came out of the payment-message work on stablishApi, where nobody could say which billing flows were proven end to end.",
+      "context": [],
+      "plan": null,
+      "status": "backlog",
+      "priority": "P1",
+      "tags": [
+        "flows",
+        "status",
+        "graph"
+      ],
+      "source": "Joab 2026-12-19",
+      "created": "2026-12-19",
+      "assigned_to": null,
+      "started_at": null,
+      "completed_at": null,
+      "logs": [
+        {
+          "at": "2026-12-19T16:12:42.902492+00:00",
+          "event": "created",
+          "detail": "FML-51"
+        }
+      ]
     }
   ],
-  "counter": 51
+  "counter": 52
 }
