@@ -134,6 +134,27 @@ export function buildManifest(ix: GraphIndex, root: string, opts: { service?: st
     flows.push({ id, title, origin: "authored", fingerprint: fingerprint(ix, root, id).fingerprint, steps });
   }
 
+  // What is a legitimate answer is a fact about the endpoint, not about one flow:
+  // a status any flow declares for a method + route is allowed in every flow that
+  // uses it. Otherwise a wrong login code would count against every flow that
+  // merely signs in on its way somewhere else.
+  const declared = new Map<string, Set<string>>();
+  const key = (s: ManifestStep): string => `${s.method} ${s.route}`;
+  const parts = (pattern: string): string[] => pattern.split(",").map((x) => x.trim().toLowerCase()).filter(Boolean);
+  for (const f of flows) {
+    for (const s of f.steps) {
+      const set = declared.get(key(s)) ?? new Set<string>();
+      for (const x of [...parts(s.expect), ...s.allowed]) set.add(x);
+      declared.set(key(s), set);
+    }
+  }
+  for (const f of flows) {
+    for (const s of f.steps) {
+      const own = new Set(parts(s.expect));
+      s.allowed = [...(declared.get(key(s)) ?? [])].filter((x) => !own.has(x)).sort();
+    }
+  }
+
   for (const n of ix.graph.nodes) {
     if (n.kind !== "route" || !n.tags?.includes("server") || covered.has(n.id) || n.meta?.unmounted) continue;
     const methods = (n.meta?.methods ?? "").split(/[,\s]+/).filter(Boolean);

@@ -67,6 +67,12 @@ try {
     ok("an authored flow lists its steps with the repo's route patterns", checkout?.steps.map((s) => `${s.method} ${s.route}`).join() === "POST /api/auth/login/,GET /api/shop/products/,POST /api/shop/orders/,POST /api/shop/orders/{pk}/quote/", checkout?.steps);
     ok("each step carries what the flow expects", checkout?.steps.find((s) => s.id === "order")?.expect === "201" && checkout.steps.every((s) => s.matched));
     ok("statuses on a step's other arrows are allowed, not failures", checkout?.steps.find((s) => s.id === "login")?.allowed.join() === "401,429", checkout?.steps[0]);
+    writeFileSync(join(root, "fml/flows/browse.fml"), "@nodes\n  login = api\n  products = api\n@node login {\n  method: POST\n  path: /api/auth/login/\n  expect: 200\n}\n@node products {\n  method: GET\n  path: /api/shop/products/\n  expect: 200,304\n}\n@flow\n  login -200> products\n");
+    await fml(["manifest", "--service", "shop"], root);
+    const two = read();
+    const stepOf = (flow: string, step: string): Step | undefined => two.flows.find((f) => f.id === flow)?.steps.find((s) => s.id === step);
+    ok("a status one flow declares for an endpoint is allowed in every flow that uses it", stepOf("fml/flows/browse.fml#main", "login")?.allowed.join() === "401,429", stepOf("fml/flows/browse.fml#main", "login"));
+    ok("…including a status another flow expects there", stepOf("fml/flows/checkout.fml#main", "products")?.allowed.join() === "304" && stepOf("fml/flows/browse.fml#main", "products")?.allowed.length === 0);
     const gen = m.flows.filter((f) => f.origin === "generated");
     ok("every route no flow covers gets a one-step generated flow", gen.some((f) => f.id === "generated:/health/") && gen.some((f) => f.id === "generated:/api/auth/me/") && !gen.some((f) => f.id.includes("/api/auth/login/")), gen.map((f) => f.id));
     ok("a generated flow treats success as expected and client errors as neutral", gen[0]?.steps[0]?.expect === "2xx,3xx" && gen[0].steps[0].allowed.join() === "4xx");
