@@ -1779,7 +1779,34 @@
           "detail": "FML-52"
         }
       ]
+    },
+    {
+      "id": "FML-53",
+      "name": "Flow registry: a store outside the services that holds flow memory (plan)",
+      "description": "Plan for FML-51/52. Joab: the memory must live in the system itself, FML reads it, and OpenHands is only one client that can look and run things, never the system. Three parts. (1) Inside each service, the sensor: Watcher already sees every request. It gets rules generated from the repo's .fml files (route + order = step N of flow X, plus an outcome check per step) and labels requests with flow, step, outcome. It never waits on anything: it adds up per flow and version and sends totals in the background, dropping them if the store is away. No user data leaves, only flow ids, commit, counts. (2) Outside every environment, the registry: one small service with its own database, reachable from production, staging, laptops and agents. Tables: flow (id, service, steps), flow_version (hash of the code under the flow, from the graph), environment, deployment (environment -> commit, posted by the deploy), evidence (flow version, environment, source: traffic, synthetic run or test, good/bad counts, time), and the worked-out status per flow per environment. Suggested host: a Cloudflare Worker with D1, the pattern Keel already uses; alternative a small Postgres service. (3) Clients, all through the same API: fml status / fml graph impact (the warning while coding), the SDK lifecycle hooks, a dashboard, the deploy scripts, the control box for synthetic runs (stablish STB-1), and OpenHands. Rules: reputation belongs to (flow, version, environment) and starts again when the code under the flow changes; a 200 alone is not evidence; the registry being down must never affect a service. Order of work: a) flow ids, steps and version hash in FML, no infrastructure; b) registry with deployments and results posted by fml run; c) Watcher labelling and totals from staging; d) production; e) control box and OpenHands. Open decisions for Joab: where the registry is hosted, and whether Watcher is the sensor or FML ships its own.",
+      "context": [],
+      "plan": null,
+      "status": "backlog",
+      "priority": "P1",
+      "tags": [
+        "flows",
+        "registry",
+        "watcher",
+        "architecture"
+      ],
+      "source": "Joab 2026-12-19",
+      "created": "2026-12-19",
+      "assigned_to": null,
+      "started_at": null,
+      "completed_at": null,
+      "logs": [
+        {
+          "at": "2026-12-19T17:14:39.627955+00:00",
+          "event": "created",
+          "detail": "FML-53"
+        }
+      ]
     }
   ],
-  "counter": 53
+  "counter": 54
 }
