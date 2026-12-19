@@ -1,8 +1,10 @@
 // The `fml` command line. `bin/fml.mjs` is the entry; this is everything behind it.
 
+import { existsSync } from "node:fs";
 import { resolve } from "node:path";
 import { VERSION, findRoot } from "./config.ts";
 import { lintCommand, listCommand, newCommand, passthrough, statusCommand } from "./commands/basic.ts";
+import { selectFlows } from "./flowfiles.ts";
 import { FLOW_VALUED, flowCommand } from "./commands/flow.ts";
 import { MANIFEST_VALUED, flowLive, manifestCommand } from "./commands/manifest.ts";
 import { GRAPH_VALUED, graphCommand } from "./commands/graph.ts";
@@ -52,6 +54,19 @@ const HELP = `fml ${VERSION} — flows you can run, and a code graph that knows 
   A target is a file, a symbol (Name, Class.method, path/file.py:Name) or a route (/api/users/).
   -C <dir> / --root <dir> runs against another project.   Docs: HOW-TO.md ("FML for agents")`;
 
+/** `show checkout` and `drift checkout spec.json`: the first argument may be a flow's name, as for `run`. */
+function byName(rest: string[], cwd: string): string[] {
+  const i = rest.findIndex((x) => !x.startsWith("--"));
+  const given = rest[i];
+  if (i === -1 || given === undefined || existsSync(resolve(cwd, given))) return rest;
+  try {
+    const hit = selectFlows(findRoot(cwd), cwd, [given])[0];
+    return hit ? [...rest.slice(0, i), hit.abs, ...rest.slice(i + 1)] : rest;
+  } catch {
+    throw new UsageError(`no such flow: ${given} (fml list shows them)`);
+  }
+}
+
 export async function main(argv: string[]): Promise<number> {
   const cwd = process.cwd();
   const first = argv[0];
@@ -93,11 +108,11 @@ export async function main(argv: string[]): Promise<number> {
       }
       case "drift":
         if (rest.length < 2) throw new UsageError("usage: fml drift <flow.fml> <openapi.json|yaml> [--json] [--coverage]");
-        return passthrough("drift.ts", rest, cwd);
+        return passthrough("drift.ts", byName(rest, cwd), cwd);
       case "show":
       case "demo":
-        if (rest.length < 1) throw new UsageError("usage: fml show <flow.fml> [--json] [--all]");
-        return passthrough("demo.ts", rest, cwd);
+        if (rest.length < 1) throw new UsageError("usage: fml show <flow> [--json] [--all]");
+        return passthrough("demo.ts", byName(rest, cwd), cwd);
       case "open": {
         const a = parseArgs(rest, new Set(["root", "port"]));
         return await openCommand(a, rootOf(a));
