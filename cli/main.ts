@@ -3,6 +3,7 @@
 import { resolve } from "node:path";
 import { VERSION, findRoot } from "./config.ts";
 import { lintCommand, listCommand, newCommand, passthrough, statusCommand } from "./commands/basic.ts";
+import { FLOW_VALUED, flowCommand } from "./commands/flow.ts";
 import { GRAPH_VALUED, graphCommand } from "./commands/graph.ts";
 import { openCommand } from "./commands/open.ts";
 import { RUN_VALUED, runCommand } from "./commands/run.ts";
@@ -22,6 +23,11 @@ const HELP = `fml ${VERSION} — flows you can run, and a code graph that knows 
     fml new <name> [--roadmap]     scaffold fml/flows/<name>.fml
     fml drift <flow> <openapi>     flow ↔ OpenAPI spec            fml show <flow>   structural read
     fml open [--port N]            the visual editor on this project's flows (this machine only)
+
+  flow status   (fml/status.json: what each flow was proven against, per environment)
+    fml flow status [flow…] [--env E]   new / proven / changed since proven / failing
+    fml flow mark <flow> --env E [--failed] [--note "…"]   record it by hand (e.g. checked in production)
+    fml flow forget <flow> [--env E]    fml flow scope <flow>   the code a flow reaches
 
   code graph   (every query takes --json; the graph refreshes itself when files changed)
     fml graph build [--full]       parse the repo → fml/graph/
@@ -90,6 +96,10 @@ export async function main(argv: string[]): Promise<number> {
       case "open": {
         const a = parseArgs(rest, new Set(["root", "port"]));
         return await openCommand(a, rootOf(a));
+      }
+      case "flow": {
+        const a = parseArgs(rest.slice(1), FLOW_VALUED);
+        return await flowCommand(rest[0], a, rootOf(a), cwd);
       }
       case "graph": {
         const a = parseArgs(rest.slice(1), GRAPH_VALUED);

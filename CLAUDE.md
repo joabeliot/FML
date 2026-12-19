@@ -39,6 +39,7 @@ which flows cover it" for people and agents (CLI and MCP).
 | `cli/main.ts`, `cli/commands/` | Command dispatch and the commands: `run` (wraps `scripts/run.ts`, Keel re-exec, lore log, `--affected`), `basic` (lint/list/new/status/show/drift), `graph`, `open`. |
 | `cli/config.ts`, `cli/util.ts`, `cli/flowfiles.ts` | Project root, flow dirs (`fml/flows` + `lore/fml`), `fml/fml.json`; args, the actor rule, lore/keel helpers; flow selection and the last-run state. |
 | `cli/graph/` | The code graph. `extract/<lang>.ts` turn one file into **facts** (symbols, imports, refs, routes, client calls), cached by content hash; `link.ts` resolves them across files into nodes and edges with a confidence; `query.ts` answers (impact, context, changed, gaps…); `store.ts` builds incrementally; `map.ts` writes `MAP.md`. See `lore/features/code-graph.md`. Bump `EXTRACTOR_VERSION` in `store.ts` when an extractor's output changes. |
+| `cli/flowstatus.ts`, `cli/commands/flow.ts` | Flow status: evidence per environment in `fml/status.json` (committed), the code a flow reaches, its fingerprint, and the "this diff changes code under a proven flow" warning. See `lore/features/flow-status.md`. |
 | `cli/mcp.ts` | `fml mcp`: JSON-RPC over stdio, written against the protocol (no SDK). |
 | `grammars/` | Tree-sitter grammars as WebAssembly, committed. Pinned with the runtime: read `grammars/README.md` before touching either. |
 | `editor/` | The built editor, committed so `fml open` works from a package install. Refresh with `npm run build:editor` at release. |
@@ -74,12 +75,13 @@ which flows cover it" for people and agents (CLI and MCP).
   change that touches the dashboard (components, hooks, canvas, App), or a
   release, run **`npm run test:all`**, which adds the end-to-end suite. Three
   layers, all no-internet (see `lore/testing/registry.md`):
-  - `npm test`: 21 suites: the unit suites under `src/` (parser, stats,
+  - `npm test`: 22 suites: the unit suites under `src/` (parser, stats,
     variables, run, lint, report, drift, mapType, rml, workspace, fmlEdit, fmlStructure,
     dataWires, radialLayout), `scripts/cli.test.ts`, which runs the script CLIs
-    (`run`, `drift`, `demo`) against a local fixture API, and six under `test/`:
+    (`run`, `drift`, `demo`) against a local fixture API, and seven under `test/`:
     `graph-extract` (one extractor per language), `graph-link`, `graph-query`,
-    `fml-cli` (the real `fml` binary, with stand-in `keel` and `lore`), `mcp`
+    `fml-cli` (the real `fml` binary, with stand-in `keel` and `lore`), `flow-status`
+    (new / proven / changed / failing per environment), `mcp`
     (a real stdio round trip) and `install` (FML laid out under `node_modules`).
   - `npm run test:e2e`: `scripts/e2e.ts` starts its own Vite server and
     fixture API, drives the real app in Chrome with Playwright, and checks
@@ -122,6 +124,7 @@ At the end of every session:
 | `lore/ideas/flow-execution.md` | Anything touching variables, `api` keys, or execution |
 | `lore/features/cli.md` | Working on the `fml` command, install, Lore/Keel links |
 | `lore/features/code-graph.md` | Working on the code graph, extractors, queries, MCP |
+| `lore/features/flow-status.md` | Working on flow status, evidence, FML-51/52/53 |
 | `lore/features/[name].md` | Working on that specific feature |
 | `lore/testing/registry.md` | Writing or reviewing tests |
 | `lore/decisions/` | Making or revisiting a significant decision |

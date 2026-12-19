@@ -6,6 +6,7 @@ import { dirname, join, relative } from "node:path";
 import { VERSION, discoverFlows, loadConfig, newFlowDir, nodeScript } from "../config.ts";
 import { checkFlow, readRuns, selectFlows } from "../flowfiles.ts";
 import { isSourceFile, listRepoFiles } from "../graph/files.ts";
+import { flowStatuses } from "../flowstatus.ts";
 import { GraphIndex, gaps } from "../graph/query.ts";
 import { freshness, loadGraph } from "../graph/store.ts";
 import { UsageError, has, type Args } from "../util.ts";
@@ -173,6 +174,19 @@ export function status(root: string): Status {
     } else {
       items.push({ level: "info", id: "graph", text: `code graph is fresh: ${graph.nodes.length} nodes, ${graph.edges.length} edges, built ${graph.builtAt.slice(0, 16).replace("T", " ")}` });
       parts.push("graph fresh");
+    }
+    if (!fr.stale) {
+      // per-flow status needs line ranges that match the files, so only from a fresh graph
+      const fs = flowStatuses(new GraphIndex(graph), root);
+      const touched = fs.flatMap((f) => f.envs.filter((e) => e.state === "changed").map((e) => `${f.flow} (${e.env})`));
+      const failing = fs.flatMap((f) => f.envs.filter((e) => e.state === "failing").map((e) => `${f.flow} (${e.env})`));
+      const proven = fs.filter((f) => f.envs.some((e) => e.state === "proven")).length;
+      const fresh = fs.filter((f) => f.envs.length === 0).length;
+      if (fs.length > 0) items.push({ level: "info", id: "flow-status", text: `flow status: ${proven} proven, ${touched.length} changed since proven, ${failing.length} failing, ${fresh} new (fml flow status)` });
+      if (touched.length > 0) {
+        items.push({ level: "warn", id: "flows-changed", text: `code changed under proven flow(s): ${touched.slice(0, 6).join(", ")}${touched.length > 6 ? ` (+${touched.length - 6} more)` : ""} — run them again (fml flow status)` });
+        parts.push(`${touched.length} proven flow(s) changed`);
+      }
     }
     const g = gaps(new GraphIndex(graph));
     if (g.routes > 0 && g.untested.length > 0) {

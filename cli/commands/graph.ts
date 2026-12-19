@@ -5,6 +5,7 @@ import { join, resolve } from "node:path";
 import type { GraphNode } from "../graph/types.ts";
 import { GraphIndex, callees, callers, changed, context, flowsFor, gaps, hubs, impact, resolveTargets, routes, search, stats, testsFor, type Dependent, type Neighbour } from "../graph/query.ts";
 import { buildGraph, ensureGraph, graphDir } from "../graph/store.ts";
+import { provenTouched, touchedLine } from "../flowstatus.ts";
 import { UsageError, has, num, str, type Args } from "../util.ts";
 
 export const GRAPH_VALUED = new Set(["out", "base", "depth", "limit", "root"]);
@@ -160,7 +161,10 @@ export async function graphCommand(sub: string | undefined, a: Args, root: strin
       const limit = num(a, "limit");
       const r = changed(ix, root, str(a, "base"), { ...(depth !== undefined ? { depth } : {}), ...(limit !== undefined ? { limit } : {}) });
       if (!r) throw new UsageError("fml graph changed needs a git repository");
-      if (json) out(r);
+      const touched = provenTouched(ix, root, r.affectedFlows);
+      const warn = touchedLine(touched);
+      if (warn) r.review.unshift(warn);
+      if (json) out({ ...r, provenTouched: touched });
       else {
         console.log(`changed against ${r.base.slice(0, 12)}: ${r.files.length} source file(s)${r.flowsChanged.length > 0 ? `, ${r.flowsChanged.length} flow file(s)` : ""}`);
         for (const f of r.files) console.log(`  ${f.status.padEnd(9)} ${f.file}${f.symbols.length > 0 ? `  (${f.symbols.slice(0, 6).join(", ")}${f.symbols.length > 6 ? "…" : ""})` : ""}`);

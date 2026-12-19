@@ -8,6 +8,7 @@ import { join } from "node:path";
 import { createInterface } from "node:readline";
 import { FML_HOME, VERSION, discoverFlows, loadConfig } from "./config.ts";
 import { status } from "./commands/basic.ts";
+import { flowStatuses, provenTouched, touchedLine } from "./flowstatus.ts";
 import { targetsOf } from "./commands/graph.ts";
 import { checkFlow, readRuns, selectFlows } from "./flowfiles.ts";
 import { GraphIndex, callees, callers, changed, context, flowsFor, gaps, impact, routes, search, stats, testsFor } from "./graph/query.ts";
@@ -84,9 +85,13 @@ export const TOOLS: Tool[] = [
       "Review context for the current git diff (working tree against HEAD, or against the merge-base with `base`): the changed symbols, their impact, the tests and flows to run, and review notes such as changed code no test reaches. Call this before committing or when asked to review changes.",
     inputSchema: obj({ base: { type: "string", description: "Branch or commit to compare with, e.g. `main`. Omit for uncommitted changes." } }),
     run: async (a, root) => {
-      const r = changed(await index(root), root, typeof a.base === "string" ? a.base : undefined, { limit: 30 });
+      const ix = await index(root);
+      const r = changed(ix, root, typeof a.base === "string" ? a.base : undefined, { limit: 30 });
       if (!r) throw new Error("not a git repository");
-      return r;
+      const touched = provenTouched(ix, root, r.affectedFlows);
+      const warn = touchedLine(touched);
+      if (warn) r.review.unshift(warn);
+      return { ...r, provenTouched: touched };
     },
   },
   {
@@ -243,6 +248,17 @@ export const TOOLS: Tool[] = [
       } catch {
         throw new Error((r.err.trim() || r.out.trim() || `fml run exited ${r.code}`).slice(0, 2000));
       }
+    },
+  },
+  {
+    name: "fml_flow_status",
+    description:
+      "What each flow has been proven against, per environment: new (never proven), proven (passed and the code under it is unchanged), changed (passed, but the code it reaches is different now: names what differs), failing. Check this before changing code under a flow that works in production, and after a change to see what needs running again.",
+    inputSchema: obj({ env: { type: "string", description: "Only this environment, e.g. `production`." } }),
+    run: async (a, root) => {
+      const list = flowStatuses(await index(root), root);
+      const env = typeof a.env === "string" ? a.env : undefined;
+      return { flows: env === undefined ? list : list.map((f) => ({ ...f, envs: f.envs.filter((e) => e.env === env) })) };
     },
   },
   {
