@@ -99,7 +99,11 @@ export const flowNodeId = (flow: string): string => `flow:${flow}`;
 
 /** The code symbols a flow reaches: step → route → handler → what that calls, name-only guesses left out. */
 export function flowScope(ix: GraphIndex, flow: string, depth: number = SCOPE_DEPTH): GraphNode[] {
-  const start = flowNodeId(flow);
+  return scopeFrom(ix, flowNodeId(flow), depth);
+}
+
+/** The same walk from any node: a flow, or a route (for a route no flow covers yet). */
+export function scopeFrom(ix: GraphIndex, start: string, depth: number = SCOPE_DEPTH): GraphNode[] {
   if (!ix.node(start)) return [];
   const seen = new Set<string>([start]);
   const out: GraphNode[] = [];
@@ -133,7 +137,12 @@ export interface Fingerprint {
 
 /** Hash the flow file and the source of every symbol it reaches, as they are on disk now. */
 export function fingerprint(ix: GraphIndex, root: string, flow: string): Fingerprint {
-  const node = ix.node(flowNodeId(flow));
+  return fingerprintFrom(ix, root, flowNodeId(flow));
+}
+
+export function fingerprintFrom(ix: GraphIndex, root: string, start: string): Fingerprint {
+  const found = ix.node(start);
+  const node = found?.kind === "flow" ? found : undefined;
   const parts: Record<string, string> = {};
   const texts = new Map<string, string[] | undefined>();
   const linesOf = (file: string): string[] | undefined => {
@@ -141,7 +150,7 @@ export function fingerprint(ix: GraphIndex, root: string, flow: string): Fingerp
     return texts.get(file);
   };
   if (node) parts.flow = hashText(readText(root, node.file) ?? "").slice(0, 12);
-  const scope = flowScope(ix, flow);
+  const scope = scopeFrom(ix, start);
   const files = new Set<string>();
   for (const n of scope) {
     const lines = linesOf(n.file);

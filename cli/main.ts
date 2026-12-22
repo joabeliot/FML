@@ -1,9 +1,12 @@
 // The `fml` command line. `bin/fml.mjs` is the entry; this is everything behind it.
 
+import { existsSync } from "node:fs";
 import { resolve } from "node:path";
 import { VERSION, findRoot } from "./config.ts";
 import { lintCommand, listCommand, newCommand, passthrough, statusCommand } from "./commands/basic.ts";
+import { selectFlows } from "./flowfiles.ts";
 import { FLOW_VALUED, flowCommand } from "./commands/flow.ts";
+import { MANIFEST_VALUED, flowLive, manifestCommand } from "./commands/manifest.ts";
 import { GRAPH_VALUED, graphCommand } from "./commands/graph.ts";
 import { openCommand } from "./commands/open.ts";
 import { RUN_VALUED, runCommand } from "./commands/run.ts";
@@ -29,6 +32,10 @@ const HELP = `fml ${VERSION} — flows you can run, and a code graph that knows 
     fml flow mark <flow> --env E [--failed] [--note "…"]   record it by hand (e.g. checked in production)
     fml flow forget <flow> [--env E]    fml flow scope <flow>   the code a flow reaches
 
+  live traffic   (a flow registry: FML_REGISTRY_URL, FML_REGISTRY_KEY)
+    fml manifest [--push] [--service S]   compile flows to fml/manifest.json for the service to load
+    fml flow live --env E [--all]         how each flow is doing on real traffic in E
+
   code graph   (every query takes --json; the graph refreshes itself when files changed)
     fml graph build [--full]       parse the repo → fml/graph/
     fml graph impact <target>…     what depends on this: dependents, routes, flows, tests
@@ -46,6 +53,19 @@ const HELP = `fml ${VERSION} — flows you can run, and a code graph that knows 
 
   A target is a file, a symbol (Name, Class.method, path/file.py:Name) or a route (/api/users/).
   -C <dir> / --root <dir> runs against another project.   Docs: HOW-TO.md ("FML for agents")`;
+
+/** `show checkout` and `drift checkout spec.json`: the first argument may be a flow's name, as for `run`. */
+function byName(rest: string[], cwd: string): string[] {
+  const i = rest.findIndex((x) => !x.startsWith("--"));
+  const given = rest[i];
+  if (i === -1 || given === undefined || existsSync(resolve(cwd, given))) return rest;
+  try {
+    const hit = selectFlows(findRoot(cwd), cwd, [given])[0];
+    return hit ? [...rest.slice(0, i), hit.abs, ...rest.slice(i + 1)] : rest;
+  } catch {
+    throw new UsageError(`no such flow: ${given} (fml list shows them)`);
+  }
+}
 
 export async function main(argv: string[]): Promise<number> {
   const cwd = process.cwd();
@@ -88,16 +108,24 @@ export async function main(argv: string[]): Promise<number> {
       }
       case "drift":
         if (rest.length < 2) throw new UsageError("usage: fml drift <flow.fml> <openapi.json|yaml> [--json] [--coverage]");
-        return passthrough("drift.ts", rest, cwd);
+        return passthrough("drift.ts", byName(rest, cwd), cwd);
       case "show":
       case "demo":
-        if (rest.length < 1) throw new UsageError("usage: fml show <flow.fml> [--json] [--all]");
-        return passthrough("demo.ts", rest, cwd);
+        if (rest.length < 1) throw new UsageError("usage: fml show <flow> [--json] [--all]");
+        return passthrough("demo.ts", byName(rest, cwd), cwd);
       case "open": {
         const a = parseArgs(rest, new Set(["root", "port"]));
         return await openCommand(a, rootOf(a));
       }
+      case "manifest": {
+        const a = parseArgs(rest, MANIFEST_VALUED);
+        return await manifestCommand(a, rootOf(a), cwd);
+      }
       case "flow": {
+        if (rest[0] === "live") {
+          const la = parseArgs(rest.slice(1), new Set(["env", "service", "registry", "root"]));
+          return await flowLive(la, rootOf(la));
+        }
         const a = parseArgs(rest.slice(1), FLOW_VALUED);
         return await flowCommand(rest[0], a, rootOf(a), cwd);
       }

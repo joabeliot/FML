@@ -94,6 +94,9 @@ try {
     ok("new refuses to overwrite", (await fml(["new", "smoke"], root)).code === 2);
     ok("new --roadmap makes a roadmap", (await fml(["new", "plan", "--roadmap"], root)).code === 0 && readFileSync(join(root, "fml/flows/plan.fml"), "utf8").includes("type: roadmap"));
     ok("show reads a flow's structure", (await fml(["show", "fml/flows/login.fml"], root)).out.includes("@doc main"));
+    ok("show takes a bare name, like run does", (await fml(["show", "login"], root)).out.includes("@doc main") && (await fml(["show", "login.fml"], join(root, "shop"))).out.includes("@doc main"));
+    const noShow = await fml(["show", "nope"], root);
+    ok("show of an unknown flow is a usage error, not a stack trace", noShow.code === 2 && noShow.err.includes("no such flow") && !noShow.err.includes("ENOENT"), noShow.err);
   }
 
   console.log("lore/fml (flows kept next to the project's lore)");
