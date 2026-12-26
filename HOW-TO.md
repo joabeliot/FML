@@ -1261,6 +1261,33 @@ is invisible; a URL assembled from several variables is not followed; FastAPI `i
 prefixes and Flutter `MaterialApp(routes:)` are not composed yet; a file with a syntax error is
 indexed as far as the parser recovered (it is tagged `parse-errors`).
 
+### Cases: what the project relies on, and what proves it
+
+`fml/cases.md` is one line per behaviour that must hold, each pointing at its proof:
+
+```
+## Sign-in
+- [CORE-AUTH-001] A wrong code is refused and no token is issued :: test: apps/identity/test_otp.py::OtpTests.test_wrong_code
+- [CORE-AUTH-002] A code works once :: flow: fml/flows/sign-in.fml#verifyAgain
+- [CORE-AUTH-003] Ten wrong codes lock the number for an hour :: GAP P1 (F-CORE-004)
+```
+
+- The id is `<PROJECT>-<AREA>-<NNN>` and is never reused. The sentence says what must be true.
+- After `::` comes a proof: `test: <file>::<Class.method | function | "full test name">`,
+  `flow: <file>#<step>`, or `GAP <P0..P9>` with an optional finding in brackets. Several proofs: repeat `:: …`.
+- For jest, vitest and `flutter test`, the quoted name is what the runner prints: the groups and the title
+  joined with spaces. Generated titles (`it.each`, `'$input is sent as $expected'`) are understood.
+
+```bash
+fml cases                  # 152 case(s), 121 proven, 31 gap(s) (P0 7, P1 17, P2 7); exit 1 if a proof no longer exists
+fml cases --gaps           # the gaps, worst first        fml cases --areas   # proven / total per heading
+fml cases --env staging    # also names cases whose only proof is a flow not yet proven in staging (--strict: exit 1)
+fml cases --json [--all]
+```
+
+Run it in CI beside the tests: a renamed test or a deleted flow step then fails the build instead of
+quietly leaving a case unproven.
+
 ### MCP: the same tools for an agent host
 
 ```bash

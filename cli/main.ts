@@ -3,6 +3,7 @@
 import { existsSync } from "node:fs";
 import { resolve } from "node:path";
 import { VERSION, findRoot } from "./config.ts";
+import { casesCommand } from "./commands/cases.ts";
 import { lintCommand, listCommand, newCommand, passthrough, statusCommand } from "./commands/basic.ts";
 import { selectFlows } from "./flowfiles.ts";
 import { FLOW_VALUED, flowCommand } from "./commands/flow.ts";
@@ -45,6 +46,11 @@ const HELP = `fml ${VERSION} — flows you can run, and a code graph that knows 
     fml graph tests-for <target>…  fml graph flows-for <target>…
     fml graph gaps                 routes no flow exercises      fml graph routes
     fml graph search <text>        fml graph stats | hubs | map
+
+  cases   (fml/cases.md: every behaviour relied on, and the test or flow step that proves it)
+    fml cases [--gaps] [--areas]   check every proof still exists; count proven and gaps (exit 1 if a link broke)
+        --env E [--strict]         also name cases whose only proof is a flow not proven in E
+        --json [--all]             machine-readable
 
   agents
     fml mcp                        MCP server on stdio
@@ -101,6 +107,10 @@ export async function main(argv: string[]): Promise<number> {
       case "new": {
         const a = parseArgs(rest, new Set(["root"]));
         return newCommand(a, rootOf(a));
+      }
+      case "cases": {
+        const a = parseArgs(rest, new Set(["root", "file", "env"]));
+        return casesCommand(a, rootOf(a));
       }
       case "status": {
         const a = parseArgs(rest, new Set(["root"]));
