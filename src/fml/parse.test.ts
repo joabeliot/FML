@@ -578,5 +578,32 @@ const resolve = (p: string): string | undefined => FILES[p.split("/").pop()!.rep
   eq("empty vars", r.doc.vars, {});
 }
 
+// arrow chains: one line, several edges
+{
+  const r = parse(`
+@meta
+  title: T
+@nodes
+  A = page
+  B = api
+  C = api
+  D = event
+@flow
+  A -> B -200> C --> D
+`);
+  ok("chain parses", r.ok, JSON.stringify(r.errors));
+  eq("chain edges", r.doc.edges.map((e) => `${e.source}>${e.target}:${e.label}`), ["A>B:", "B>C:200", "C>D:"]);
+  const bad = parse(`
+@meta
+  title: T
+@nodes
+  A = page
+  B = api
+@flow
+  A -> B ->
+`);
+  ok("a chain that ends on an arrow is still an error", !bad.ok);
+}
+
 console.log(`\n${passed} passed, ${failed} failed`);
 if (failed > 0) process.exit(1);

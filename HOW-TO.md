@@ -1261,6 +1261,8 @@ is invisible; a URL assembled from several variables is not followed; FastAPI `i
 prefixes and Flutter `MaterialApp(routes:)` are not composed yet; a file with a syntax error is
 indexed as far as the parser recovered (it is tagged `parse-errors`).
 
+**Arrows.** `a -> b` is one step to the next; `a -200> b` labels it. Several on one line chain: `a -> b -> c` is `a -> b` and `b -> c`.
+
 ### Cases: what the project relies on, and what proves it
 
 `fml/cases.md` is one line per behaviour that must hold, each pointing at its proof:
