@@ -95,6 +95,7 @@ const js = `describe("session renewal", () => {\n  it("reads a token's own expir
 ok("jest describe + it", testExists(js, `"session renewal reads a token's own expiry"`));
 ok("jest it.each", testExists(js, `"session renewal is turned away from /activity (app/page.tsx)"`));
 ok("jest nested with a template", testExists(js, `"session renewal inner sends 3 rows"`));
+ok("jest it.each with an empty value", testExists(`describe("d", () => { it.each(["", "0"])("a rent of '%s' cannot be sent", () => {}) })`, `"d a rent of '' cannot be sent"`));
 ok("jest a title that is not there", !testExists(js, `"session renewal does something else"`));
 const dart = "group('amount box', () {\n  test('GIVE-1 typing over the limit shows the message '\n      'and empties the box', () {});\n  for (final c in cases) { test('$input is sent as $expected', () {}); }\n});";
 ok("dart group + test split over lines", titledTestExists(dart, "amount box GIVE-1 typing over the limit shows the message and empties the box"));

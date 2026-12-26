@@ -74,7 +74,7 @@ export function titledTestExists(src: string, full: string): boolean {
     const body = m[2]!.replace(/\\(.)/g, "$1");
     const pattern = body
       .split(/(\$\{[^}]*\}|\$[A-Za-z_][A-Za-z0-9_.]*|%[sdipjo])/)
-      .map((piece, i) => (i % 2 === 1 ? ".+?" : escape(piece)))
+      .map((piece, i) => (i % 2 === 1 ? ".*?" : escape(piece)))
       .join("");
     titles.push(new RegExp(`^${pattern}(?= |$)`));
   }
