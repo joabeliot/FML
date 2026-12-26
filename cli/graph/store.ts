@@ -27,7 +27,7 @@ import { langOf, withTree } from "./parser.ts";
 import { GRAPH_VERSION, type FileEntry, type FileFacts, type Graph, type Lang } from "./types.ts";
 
 /** Bump when an extractor's output changes shape or meaning: cached facts are then re-parsed. */
-export const EXTRACTOR_VERSION = 1;
+export const EXTRACTOR_VERSION = 2; // 2: Next App Router routes
 
 interface FactsFile {
   version: number;
