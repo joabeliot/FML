@@ -16,6 +16,7 @@
     "scripts/run.ts",
     "scripts/drift.ts",
     "scripts/demo.ts",
+    "scripts/uiDriver.ts",
     "src/fml",
     "src/rml",
     "grammars",
@@ -29,7 +30,7 @@
     "build:app": "tsc -b && vite build",
     "preview": "vite preview",
     "typecheck": "tsc -b",
-    "test": "node src/fml/parse.test.ts && node src/fml/stats.test.ts && node src/fml/variables.test.ts && node src/fml/run.test.ts && node src/fml/lint.test.ts && node src/fml/report.test.ts && node src/fml/drift.test.ts && node src/fml/mapType.test.ts && node src/rml/rml.test.ts && node src/types/workspace.test.ts && node src/lib/radialLayout.test.ts && node src/lib/fmlEdit.test.ts && node src/lib/fmlStructure.test.ts && node src/lib/dataWires.test.ts && node scripts/cli.test.ts && node test/graph-extract.test.ts && node test/graph-link.test.ts && node test/graph-query.test.ts && node test/fml-cli.test.ts && node test/flow-status.test.ts && node test/manifest.test.ts && node test/mcp.test.ts && node test/install.test.ts",
+    "test": "node src/fml/parse.test.ts && node src/fml/stats.test.ts && node src/fml/variables.test.ts && node src/fml/run.test.ts && node src/fml/lint.test.ts && node src/fml/report.test.ts && node src/fml/drift.test.ts && node src/fml/mapType.test.ts && node src/rml/rml.test.ts && node src/types/workspace.test.ts && node src/lib/radialLayout.test.ts && node src/lib/fmlEdit.test.ts && node src/lib/fmlStructure.test.ts && node src/lib/dataWires.test.ts && node scripts/cli.test.ts && node test/graph-extract.test.ts && node test/graph-next.test.ts && node test/graph-link.test.ts && node test/graph-query.test.ts && node test/fml-cli.test.ts && node test/flow-status.test.ts && node test/cases.test.ts && node test/manifest.test.ts && node test/mcp.test.ts && node test/install.test.ts",
     "demo": "node scripts/demo.ts",
     "run-flow": "node scripts/run.ts",
     "drift": "node scripts/drift.ts",
@@ -41,6 +42,9 @@
     "web-tree-sitter": "0.25.10",
     "yaml": "^2.9.1"
   },
+  "optionalDependencies": {
+    "playwright": "^1.64.1"
+  },
   "devDependencies": {
     "@dagrejs/dagre": "^1.1.4",
     "@tailwindcss/vite": "^4.0.0",
@@ -51,7 +55,6 @@
     "@vitejs/plugin-react": "^4.3.4",
     "@xyflow/react": "^12.3.5",
     "d3-force": "^3.0.0",
-    "playwright": "^1.64.1",
     "react": "^19.0.0",
     "react-dom": "^19.0.0",
     "tailwindcss": "^4.0.0",

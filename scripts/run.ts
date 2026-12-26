@@ -182,6 +182,7 @@ const send: Transport = async (req: HttpRequest, signal?: AbortSignal) => {
     headers: req.headers,
     ...(req.body === undefined ? {} : { body: req.body }),
     ...(signal ? { signal } : {}),
+    ...(req.stopAtRedirect ? { redirect: "manual" as const } : {}),
   });
   const headers: Record<string, string> = {};
   r.headers.forEach((v, k) => {
@@ -296,6 +297,7 @@ if (flow.nodes.some((n) => n.type === "ui")) {
     ui = await createPlaywrightDriver({ headed: has("headed"), artifacts: flag("artifacts") ?? "fml-artifacts" });
   } catch (err) {
     console.error(`this flow has ui steps, but no browser could be started — ${err instanceof Error ? err.message : String(err)}`);
+    console.error("ui steps need Playwright and its browser:  npm i -g playwright && npx playwright install chromium");
     process.exit(1);
   }
 }

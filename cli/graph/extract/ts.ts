@@ -449,5 +449,47 @@ export function extractTs(root: Node, path: string, lang: Lang): FileFacts {
   visit(root, { from: "", types: new Map(), group: "" });
   facts.refs = sink.refs;
   if (root.hasError) facts.parseErrors = true;
+  if (!facts.isTest) nextAppRoutes(path, root, facts);
   return facts;
+}
+
+const NEXT_VERBS = new Set(["GET", "POST", "PUT", "PATCH", "DELETE", "HEAD", "OPTIONS"]);
+
+/** The URL a file under Next's `app/` serves, or undefined when it is not one.
+ *  `app/(app)/batches/[batchId]/page.tsx` → `/batches/:batchId`; a catch-all `[...path]` is one parameter. */
+export function nextAppPath(path: string): { url: string; kind: "page" | "route" } | undefined {
+  const m = /(?:^|\/)(?:src\/)?app\/(.*?)(page|route)\.(?:tsx|ts|jsx|js|mjs)$/.exec(path);
+  if (!m) return undefined;
+  const segs: string[] = [];
+  for (const seg of (m[1] ?? "").split("/").filter(Boolean)) {
+    if (/^\(.*\)$/.test(seg) || seg.startsWith("@")) continue; // route group, parallel slot: not in the URL
+    if (seg.startsWith("_")) return undefined; // private folder: never routed
+    const rest = /^\[\[?\.\.\.(.+?)\]\]?$/.exec(seg);
+    const one = /^\[(.+)\]$/.exec(seg);
+    segs.push(rest ? `:${rest[1]}` : one ? `:${one[1]}` : seg);
+  }
+  return { url: `/${segs.join("/")}`, kind: m[2] as "page" | "route" };
+}
+
+/** Next App Router: the folder is the route. `route.ts` exports one function per HTTP method;
+ *  `page.tsx` is a screen. */
+function nextAppRoutes(path: string, root: Node, facts: FileFacts): void {
+  const at = nextAppPath(path);
+  if (!at) return;
+  if (at.kind === "page") {
+    facts.routes.push({ kind: "handler", pattern: at.url, methods: ["GET"], from: "", line: 1, container: "next-page" });
+    return;
+  }
+  for (const n of root.descendantsOfType("export_statement")) {
+    if (!n) continue;
+    const decl = n.childForFieldName("declaration");
+    const names: string[] = [];
+    if (decl?.type === "function_declaration") names.push(decl.childForFieldName("name")?.text ?? "");
+    else if (decl?.type === "lexical_declaration") for (const d of decl.descendantsOfType("variable_declarator")) names.push(d?.childForFieldName("name")?.text ?? "");
+    else for (const spec of n.descendantsOfType("export_specifier")) names.push((spec?.childForFieldName("alias") ?? spec?.childForFieldName("name"))?.text ?? "");
+    for (const name of names) {
+      if (!NEXT_VERBS.has(name)) continue;
+      facts.routes.push({ kind: "handler", pattern: at.url, methods: [name], target: name, from: "", line: n.startPosition.row + 1, container: "next-route" });
+    }
+  }
 }

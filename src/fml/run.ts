@@ -31,6 +31,8 @@ export interface HttpRequest {
   headers: Record<string, string>;
   /** Absent for a request with no body (GET/DELETE, or an unset `body` key). */
   body?: string;
+  /** `redirect: stop` on the node: answer with the 3xx itself, not where it leads. */
+  stopAtRedirect?: boolean;
 }
 
 export interface HttpResponse {
@@ -314,7 +316,10 @@ export function buildRequest(
     if (body.startsWith("{") || body.startsWith("[")) headers["Content-Type"] = "application/json";
   }
 
-  return { request: { method, url, headers, ...(body === undefined ? {} : { body }) }, missing };
+  // `redirect: stop` lets a step look at a redirect itself: `expect: 302`,
+  // `assert.header.location: …`. The default follows it, as a browser would.
+  const stop = /^(stop|manual|no|false)$/i.test(data.redirect?.trim() ?? "");
+  return { request: { method, url, headers, ...(body === undefined ? {} : { body }), ...(stop ? { stopAtRedirect: true } : {}) }, missing };
 }
 
 // -- running one node -----------------------------------------------------

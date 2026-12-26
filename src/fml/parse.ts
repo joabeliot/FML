@@ -78,6 +78,7 @@ const RE = {
   // Trailing `(\s*\{)?` captures a note-block opener on the same line as the arrow.
   groupEdge: /^-([^>\n]*)>\s*([A-Za-z0-9_]+)(\s*\{)?$/,
   inlineEdge: /^([A-Za-z0-9_]+)\s*-([^>\n]*)>\s*([A-Za-z0-9_]+)(\s*\{)?$/,
+  chain: /^[A-Za-z0-9_]+(?:\s*-[^>\n]*>\s*[A-Za-z0-9_]+){2,}$/,
 } as const;
 
 /** `#` is a comment at column 0 or when preceded by whitespace. */
@@ -455,6 +456,16 @@ function parseDoc(
       if (gOpen) {
         group = { id: gOpen[1]!, indent: l.indent };
         refNode(gOpen[1]!, l.n);
+        continue;
+      }
+
+      // A chain: `a -> b -> c` is `a -> b` and `b -> c`. Labels work per arrow
+      // (`a -200> b -ok> c`); a `{ note }` block needs its own one-arrow line.
+      if (RE.chain.test(l.text)) {
+        group = null;
+        const ids = l.text.split(/\s*-[^>\n]*>\s*/);
+        const labels = [...l.text.matchAll(/-([^>\n]*)>/g)].map((m) => cleanLabel(m[1]!));
+        for (let k = 0; k + 1 < ids.length; k++) addEdge(ids[k]!, ids[k + 1]!, labels[k] ?? "", l.n);
         continue;
       }
 
