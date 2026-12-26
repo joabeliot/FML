@@ -55,10 +55,26 @@ export function testExists(src: string, name: string): boolean {
   const fn = parts[parts.length - 1]!;
   const defined = new RegExp(`(^|[^A-Za-z0-9_])(def|async def|void|Future<void>|function|fun|fn|func)\\s+${escape(fn)}\\s*[(<]`, "m");
   const called = new RegExp(`(test|it|testWidgets|blocTest|describe|group)(\\.[a-z]+)?(<[^>]*>)?\\(\\s*["'\`]${escape(fn)}["'\`]`);
-  if (!defined.test(src) && !called.test(src)) return false;
+  if (!defined.test(src) && !called.test(src)) return generatedTestExists(src, parts);
   if (parts.length === 1) return true;
   const cls = parts[parts.length - 2]!;
   return new RegExp(`(^|[^A-Za-z0-9_])(class|describe\\(|group\\()\\s*["'\`]?${escape(cls)}[^A-Za-z0-9_]`, "m").test(src);
+}
+
+/** Python tests made in a loop: `setattr(SomeTests, f'test_{name}__signed_out_is_refused', fn)`.
+ *  The name exists at run time only, so match it against the template. */
+function generatedTestExists(src: string, parts: string[]): boolean {
+  const fn = parts[parts.length - 1]!;
+  const cls = parts.length > 1 ? parts[parts.length - 2]! : undefined;
+  for (const m of src.matchAll(/setattr\(\s*([A-Za-z_][A-Za-z0-9_.]*)\s*,\s*[fF]?(["'])((?:(?!\2).)+)\2/g)) {
+    if (cls !== undefined && m[1] !== cls && m[1] !== "cls") continue;
+    const pattern = m[3]!
+      .split(/(\{[^}]*\})/)
+      .map((piece, i) => (i % 2 === 1 ? "[A-Za-z0-9_]+" : escape(piece)))
+      .join("");
+    if (new RegExp(`^${pattern}$`).test(fn)) return true;
+  }
+  return false;
 }
 
 /** Runners name a test by its groups and its own title joined with spaces ("describe title test title").

@@ -90,6 +90,8 @@ ok("--strict makes it one", r.code === 1 && r.out.includes("rest on a flow not p
 console.log("\nhow runners name tests");
 const py = "class OtpTests(TestCase):\n    def test_wrong_code(self):\n        pass\n\ndef test_plain():\n    pass\n";
 ok("python Class.method", testExists(py, "OtpTests.test_wrong_code") && testExists(py, "test_plain"));
+const gen = "class TenantTests(TestCase):\n    pass\n\nfor name in ROUTES:\n    setattr(TenantTests, f'test_{name}__signed_out_is_refused', make(name))\n";
+ok("python tests made in a loop", testExists(gen, "TenantTests.test_funds__signed_out_is_refused") && !testExists(gen, "TenantTests.test_funds__other") && !testExists(gen, "Other.test_funds__signed_out_is_refused"));
 ok("python wrong class or method", !testExists(py, "Other.test_wrong_code") && !testExists(py, "OtpTests.test_other"));
 const js = `describe("session renewal", () => {\n  it("reads a token's own expiry", () => {})\n  it.each(rows)("is turned away from %s", () => {})\n  describe('inner', () => { test(\`sends \${n} rows\`, () => {}) })\n})`;
 ok("jest describe + it", testExists(js, `"session renewal reads a token's own expiry"`));
