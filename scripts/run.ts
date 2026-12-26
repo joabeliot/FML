@@ -182,6 +182,7 @@ const send: Transport = async (req: HttpRequest, signal?: AbortSignal) => {
     headers: req.headers,
     ...(req.body === undefined ? {} : { body: req.body }),
     ...(signal ? { signal } : {}),
+    ...(req.stopAtRedirect ? { redirect: "manual" as const } : {}),
   });
   const headers: Record<string, string> = {};
   r.headers.forEach((v, k) => {

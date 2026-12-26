@@ -68,7 +68,7 @@ export const NODE_TYPES: readonly FmlTypeSpec[] = [
     // `base` overrides `@meta base` for this one node — a flow that spans
     // services (auth on one host, billing on another) without splitting into
     // multiple docs. See lore/ideas/flow-execution.md.
-    optional: ["url", "base", "body", "auth", "expect", "note"],
+    optional: ["url", "base", "body", "auth", "expect", "redirect", "note"],
   },
   {
     type: "decision",

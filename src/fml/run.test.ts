@@ -141,6 +141,10 @@ function fakeTransport(
   );
   eq("url wins over base", absolute.request?.url, "https://other.test/ping");
 
+  eq("a redirect is followed unless the step says stop", built.request?.stopAtRedirect, undefined);
+  const stopped = buildRequest({ id: "x", type: "api", data: { url: "https://other.test/go", redirect: "stop" } }, {}, {});
+  eq("redirect: stop", stopped.request?.stopAtRedirect, true);
+
   const noTarget = buildRequest({ id: "x", type: "api", data: { method: "GET" } }, {}, {});
   ok("needs a url or path", !!noTarget.error);
 
